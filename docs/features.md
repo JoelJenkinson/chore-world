@@ -1,0 +1,89 @@
+# Features and tasks, in priority order
+
+This is the one list we work through, top to bottom. It takes the decisions in
+[PLAN.md](../PLAN.md) and [progression.md](progression.md) and turns them into
+small jobs. The build on the tablet is a **slice**: one yard, one child, one
+chore. Later phases add the rest.
+
+Rules for this list:
+
+- One row is one job that can be built and felt on the tablet in a short sitting.
+- Order is priority. We do not start a row lower down while one above it is open.
+- Every row ends with a new APK installed on the tablet and a look at it.
+
+Status marks: `[x]` done and seen on the tablet, `[ ]` not done.
+
+---
+
+## P0 — Slice, must feel whole (Phase 1)
+
+| # | Job | Why | Status |
+| --- | --- | --- | --- |
+| 1 | Flat yard, house, child, camera | The place to play | [x] |
+| 2 | Walk with the thumb stick, all four ways | The first thing a child tries | [x] |
+| 3 | Item row with 20 things, tap to pick, tap the yard to place | Building is the game | [x] |
+| 4 | Mow the lawn: tap the card, walk on the grass, points pop up | The whole loop, once | [x] |
+| 5 | 30 points on the first day, so the shop has something in it | Day one is not empty | [x] |
+| 6 | Points card, chore card, hint line, item row placed so nothing overlaps | A child must see the child on screen | [x] |
+| 7 | Ground is big enough that its edge never shows | Sky under the grass looks broken | [x] |
+| 8 | Remove mode: tap Remove, tap a thing, it goes | A child must be able to undo | [x] |
+| 9 | Second tap on the chosen card stops placing | The child must be able to stop | [x] |
+| 10 | Drag the item row with a finger to move it | The thin bar is too small for a finger | [x] |
+| 11 | Hint text tells the child what to do next, in one short line | No reading beyond a few words | [x] |
+| 12 | Sound: tap, place, remove, mow, points | Sound is half of "this feels alive" | [ ] |
+| 13 | One save per world, auto-save on every change | Nothing is lost | [x] |
+| 14 | Runs at 30 fps on the tablet | Frame rate is a feature | [ ] |
+
+## P1 — The living world (Phase 2, first half)
+
+| # | Job | Why | Status |
+| --- | --- | --- | --- |
+| 15 | Tap a thing to see what it is, and one button that does something | "How do I interact?" answered | [ ] |
+| 16 | Open the house door and go inside (one room) | The child asks for it, and the tiles chore needs it | [ ] |
+| 17 | Chore 2: clean the dirty windows | The second chore chosen | [ ] |
+| 18 | Chore 3: mop the tiles | The third chore chosen | [ ] |
+| 19 | Grass grows back over days, windows get dirty again | The world answers the child | [ ] |
+| 20 | Shop with padlocks, points prices, "Spend 30 points?" | Points must have a use | [ ] |
+| 21 | Free starter clothes: 3 tops, 3 bottoms, 3 hair styles | The child owns something at once | [ ] |
+| 22 | Grow the garden: plant a seed, it grows one stage a day | Daily chores need something alive | [ ] |
+| 23 | One pet (a chicken), feed it, it lays an egg | The daily habit | [ ] |
+| 24 | Day clock at 04:00, daily chores come back, 4 day cap | Rules fixed in the plan | [ ] |
+| 25 | Chore list for the child, three states: waiting, done, paid | The parent loop | [ ] |
+| 26 | Parent gate (cog, PIN) and approve a chore | Points must be approved | [ ] |
+
+## P2 — Birthdays (Phase 2, second half)
+
+| # | Job | Status |
+| --- | --- | --- |
+| 27 | Birthday bar at the top: a cake, one candle each | [ ] |
+| 28 | Birthday fires when the list is done: cake, candles, +20% points | [ ] |
+| 29 | One free pick from the shop on the birthday | [ ] |
+| 30 | The child gets a little taller, 3 new things per group | [ ] |
+| 31 | Chores reset for the next birthday | [ ] |
+
+## P3 — Home and family (Phase 3)
+
+| # | Job | Status |
+| --- | --- | --- |
+| 32 | Parent account, child profiles, one-time code link (PocketBase) | [ ] |
+| 33 | Consent (Epic KWS) before the first code | [ ] |
+| 34 | Sync the world and the wallet log, offline first | [ ] |
+| 35 | Three worlds per child, one wallet | [ ] |
+| 36 | Backup, restore, export and delete | [ ] |
+
+## P4 — Coins and the store (Phase 4)
+
+| # | Job | Status |
+| --- | --- | --- |
+| 37 | Coin packs by Play Billing, bought by the adult only | [ ] |
+| 38 | Child requests an item, clock shows, adult says yes | [ ] |
+| 39 | $, $$, $$$ marks only, never a number on the child screen | [ ] |
+| 40 | Families policy, data safety form, AAB, store listing | [ ] |
+| 41 | Sound pass, voice lines, 3 zones, 100 props (Phase 5) | [ ] |
+
+---
+
+## Open questions
+
+- Does a tapped prop need a menu, or one button only? (job 15)
+- Sound: which CC0 pack, and when? (job 12)

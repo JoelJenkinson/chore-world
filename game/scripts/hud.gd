@@ -1,0 +1,292 @@
+extends Control
+## The whole screen UI for the slice: points, the chore card, the palette
+## drawer, the thumb stick and zoom buttons. Built in code so there is no
+## theme file to keep in sync.
+##
+## Every element is anchored to a screen edge, so the same UI fits a phone in
+## landscape and a tablet in landscape.
+
+signal prop_picked(id: String)
+signal mow_pressed
+signal zoom_pressed(step: float)
+signal delete_pressed
+
+var joystick: Control
+var _points_label: Label
+var _coin: ColorRect
+var _chore_button: Button
+var _progress_bg: ColorRect
+var _progress_fill: ColorRect
+var _hint: Label
+var _popup: Label
+var _palette: HBoxContainer
+var _progress_width := 300.0
+var _scroll: ScrollContainer
+var _cards := {}
+var _chosen := ""
+var _drag_id := ""
+var _drag_dx := 0.0
+var _drag_from := 0
+var _delete_button: Button
+
+const INK := Color(0.16, 0.13, 0.1)
+const CARD := Color(1.0, 0.97, 0.88, 0.95)
+const GOOD := Color(0.35, 0.72, 0.33)
+const AMBER := Color(0.95, 0.72, 0.25)
+const EDGE := 18.0
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _style(bg: Color, radius: int = 22) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.set_corner_radius_all(radius)
+	s.content_margin_left = 14.0
+	s.content_margin_right = 14.0
+	s.content_margin_top = 8.0
+	s.content_margin_bottom = 8.0
+	s.shadow_color = Color(0, 0, 0, 0.18)
+	s.shadow_size = 4
+	return s
+
+func _label(text: String, font_size: int, color: Color = INK) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(1, 1, 1, 0.9))
+	l.add_theme_constant_override("outline_size", 6)
+	return l
+
+func _button(text: String, font_size: int, bg: Color) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_color_override("font_color", INK)
+	b.add_theme_stylebox_override("normal", _style(bg))
+	b.add_theme_stylebox_override("hover", _style(bg.lightened(0.1)))
+	b.add_theme_stylebox_override("pressed", _style(bg.darkened(0.12)))
+	b.add_theme_stylebox_override("disabled", _style(bg.lerp(CARD, 0.5)))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.focus_mode = Control.FOCUS_NONE
+	return b
+
+## Pin a control to an edge. x0,y0 is the top left corner and x1,y1 the bottom
+## right corner, each measured from its own edge of the screen.
+func _pin(c: Control, ax: float, ay: float, x0: float, y0: float, x1: float, y1: float) -> void:
+	c.anchor_left = ax
+	c.anchor_right = ax
+	c.anchor_top = ay
+	c.anchor_bottom = ay
+	c.offset_left = x0
+	c.offset_top = y0
+	c.offset_right = x1
+	c.offset_bottom = y1
+
+func build(catalogue: Array) -> void:
+	# Points, top left. One solid card, so nothing behind it can hide it.
+	var badge := Panel.new()
+	badge.add_theme_stylebox_override("panel", _style(CARD, 26))
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pin(badge, 0.0, 0.0, 24.0, 16.0, 284.0, 100.0)
+	add_child(badge)
+
+	_coin = ColorRect.new()
+	_coin.color = Color(0.96, 0.78, 0.25)
+	_coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_coin.position = Vector2(16, 18)
+	_coin.size = Vector2(48, 48)
+	badge.add_child(_coin)
+
+	_points_label = _label("0", 44)
+	_points_label.add_theme_constant_override("outline_size", 0)
+	_points_label.position = Vector2(76, 4)
+	_points_label.size = Vector2(190, 76)
+	_points_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.add_child(_points_label)
+
+	# Chore card, top centre.
+	_chore_button = _button("Mow the lawn", 34, AMBER)
+	_chore_button.pressed.connect(func() -> void: mow_pressed.emit())
+	_pin(_chore_button, 0.5, 0.0, -150.0, 16.0, 150.0, 92.0)
+	add_child(_chore_button)
+
+	_progress_bg = ColorRect.new()
+	_progress_bg.color = Color(1, 1, 1, 0.35)
+	_progress_bg.visible = false
+	_progress_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pin(_progress_bg, 0.5, 0.0, -150.0, 98.0, 150.0, 118.0)
+	add_child(_progress_bg)
+
+	_progress_fill = ColorRect.new()
+	_progress_fill.color = GOOD
+	_progress_fill.position = Vector2.ZERO
+	_progress_fill.size = Vector2(0, 20)
+	_progress_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_progress_bg.add_child(_progress_fill)
+
+	# Hint line, just under the card.
+	_hint = _label("", 26)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_pin(_hint, 0.5, 0.0, -260.0, 124.0, 260.0, 166.0)
+	add_child(_hint)
+
+	# Popup, centre of the screen ("+10").
+	_popup = _label("", 72, Color(0.25, 0.62, 0.22))
+	_popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_popup.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_popup.modulate.a = 0.0
+	_pin(_popup, 0.5, 0.4, -90.0, -45.0, 90.0, 45.0)
+	add_child(_popup)
+
+	# Remove button, top right. One tap turns remove mode on, a second tap
+	# turns it off again.
+	_delete_button = _button("Remove", 30, CARD)
+	_delete_button.pressed.connect(func() -> void: delete_pressed.emit())
+	_pin(_delete_button, 1.0, 0.0, -204.0, 16.0, -24.0, 100.0)
+	add_child(_delete_button)
+
+	# Thumb stick, bottom left.
+	joystick = preload("res://scripts/joystick.gd").new()
+	_pin(joystick, 0.0, 1.0, EDGE, -258.0, 258.0, -18.0)
+	add_child(joystick)
+
+	# Palette drawer, bottom, to the right of the stick.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_pin(scroll, 0.0, 1.0, 280.0, -168.0, 0.0, -12.0)
+	scroll.anchor_right = 1.0
+	scroll.offset_right = -110.0
+	add_child(scroll)
+	_scroll = scroll
+	# The bar is only a hint. A finger drags the row itself.
+	scroll.get_h_scroll_bar().custom_minimum_size = Vector2(0, 16)
+
+	_palette = HBoxContainer.new()
+	_palette.add_theme_constant_override("separation", 10)
+	scroll.add_child(_palette)
+
+	for item in catalogue:
+		var id := str(item.get("id", ""))
+		var b := _button(str(item.get("label", id)), 20, Color(0.97, 0.94, 0.84))
+		b.custom_minimum_size = Vector2(112, 130)
+		# A short tap picks the thing. A sideways drag moves the row.
+		b.button_down.connect(_on_card_down.bind(id))
+		b.button_up.connect(_on_card_up.bind(id))
+		var swatch := ColorRect.new()
+		swatch.color = item.get("color", Color.WHITE)
+		swatch.position = Vector2(30, 10)
+		swatch.size = Vector2(52, 52)
+		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(swatch)
+		_palette.add_child(b)
+		_cards[id] = b
+
+	# Zoom, bottom right.
+	var zoom_in := _button("+", 40, CARD)
+	zoom_in.pressed.connect(func() -> void: zoom_pressed.emit(-1.0))
+	_pin(zoom_in, 1.0, 1.0, -92.0, -170.0, -18.0, -96.0)
+	add_child(zoom_in)
+
+	var zoom_out := _button("−", 40, CARD)
+	zoom_out.pressed.connect(func() -> void: zoom_pressed.emit(1.0))
+	_pin(zoom_out, 1.0, 1.0, -92.0, -88.0, -18.0, -14.0)
+	add_child(zoom_out)
+
+## The empty screen band between the top cards and the bottom bar, in pixels.
+## The camera keeps the child inside this band, so the UI never hides him.
+func free_band() -> Vector2:
+	var h := get_viewport_rect().size.y
+	return Vector2(180.0, maxf(300.0, h - 190.0))
+
+func _on_card_down(id: String) -> void:
+	_drag_id = id
+	_drag_dx = 0.0
+	_drag_from = int(_scroll.scroll_horizontal)
+
+func _on_card_up(id: String) -> void:
+	var dragged := absf(_drag_dx) > 12.0
+	_drag_id = ""
+	if dragged:
+		return
+	_on_prop_pressed(id)
+
+func _input(event: InputEvent) -> void:
+	if _drag_id == "" or _scroll == null:
+		return
+	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		_drag_dx += mm.relative.x
+		if absf(_drag_dx) > 12.0:
+			_scroll.scroll_horizontal = _drag_from - int(_drag_dx)
+
+func _on_prop_pressed(id: String) -> void:
+	# A second tap on the same card stops placing that thing.
+	if _chosen == id:
+		_chosen = ""
+		_paint_cards()
+		prop_picked.emit("")
+		return
+	_chosen = id
+	_paint_cards()
+	prop_picked.emit(id)
+
+func _paint_cards() -> void:
+	for id in _cards:
+		var b: Button = _cards[id]
+		var bg := AMBER if str(id) == _chosen else Color(0.97, 0.94, 0.84)
+		b.add_theme_stylebox_override("normal", _style(bg))
+		b.add_theme_stylebox_override("hover", _style(bg))
+		b.add_theme_stylebox_override("pressed", _style(bg.darkened(0.12)))
+
+func is_deleting() -> bool:
+	return _delete_button != null and _delete_button.text == "Done"
+
+func set_deleting(on: bool) -> void:
+	if _delete_button == null:
+		return
+	_delete_button.text = "Done" if on else "Remove"
+	var bg := GOOD.lerp(CARD, 0.25) if on else CARD
+	_delete_button.add_theme_stylebox_override("normal", _style(bg))
+	_delete_button.add_theme_stylebox_override("hover", _style(bg.lightened(0.1)))
+	if on:
+		_chosen = ""
+		_paint_cards()
+
+func set_points(value: int) -> void:
+	_points_label.text = str(value)
+
+func set_hint(text: String) -> void:
+	_hint.text = text
+
+func set_mow_ready() -> void:
+	_chore_button.disabled = false
+	_chore_button.text = "Mow the lawn"
+	_chore_button.add_theme_stylebox_override("normal", _style(AMBER))
+	_progress_bg.visible = false
+
+func set_mowing(ratio: float) -> void:
+	_chore_button.disabled = true
+	_chore_button.text = "Mow the lawn"
+	_progress_bg.visible = true
+	_progress_fill.size.x = _progress_width * clampf(ratio, 0.0, 1.0)
+
+func set_mow_done() -> void:
+	_chore_button.disabled = true
+	_chore_button.text = "Well done!"
+	_chore_button.add_theme_stylebox_override("normal", _style(GOOD.lerp(CARD, 0.35)))
+	_chore_button.add_theme_stylebox_override("disabled", _style(GOOD.lerp(CARD, 0.35)))
+	_progress_bg.visible = false
+	set_hint("")
+
+func popup(text: String) -> void:
+	_popup.text = text
+	_popup.modulate.a = 1.0
+	_popup.position.y = 260
+	var tween := create_tween()
+	tween.tween_property(_popup, "position:y", 200.0, 1.2)
+	tween.parallel().tween_property(_popup, "modulate:a", 0.0, 1.2)

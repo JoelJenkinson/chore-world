@@ -1,0 +1,8 @@
+# Godot
+game/.godot/
+game/android/
+game/build/
+
+# Export output
+*.apk
+*.aab

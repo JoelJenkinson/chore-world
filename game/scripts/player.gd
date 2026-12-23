@@ -1,0 +1,116 @@
+extends CharacterBody3D
+## The child. Blocky placeholder for the slice; the CC0 Quaternius character
+## and its animations replace these meshes later without touching this script.
+
+const SPEED := 7.0
+const GRAVITY := 22.0
+const TURN_SPEED := 8.0
+
+var input_vector := Vector2.ZERO
+var mowing := false
+var _mower: Node3D
+var _arms: Array[Node3D] = []
+
+func _ready() -> void:
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.4
+	capsule.height = 1.5
+	shape.shape = capsule
+	shape.position.y = 0.75
+	add_child(shape)
+
+	var skin := Color(0.87, 0.68, 0.5)
+	var shirt := Color(0.91, 0.35, 0.35)
+	var trousers := Color(0.24, 0.3, 0.55)
+
+	# Body
+	_box(Vector3(0.8, 0.9, 0.5), shirt, Vector3(0, 0.95, 0))
+	# Head and hair
+	_sphere(0.38, skin, Vector3(0, 1.68, 0))
+	_sphere_cap(0.4, Color(0.25, 0.17, 0.1), Vector3(0, 1.75, 0))
+	# Arms
+	_arms = [
+		_box(Vector3(0.16, 0.55, 0.16), skin, Vector3(-0.48, 1.0, 0)),
+		_box(Vector3(0.16, 0.55, 0.16), skin, Vector3(0.48, 1.0, 0)),
+	]
+	# Legs
+	_box(Vector3(0.24, 0.55, 0.24), trousers, Vector3(-0.19, 0.3, 0))
+	_box(Vector3(0.24, 0.55, 0.24), trousers, Vector3(0.19, 0.3, 0))
+
+	_mower = Node3D.new()
+	_mower.position = Vector3(0, 0.3, 0.65)
+	_prop_part(_mower, _box_mesh(Vector3(0.85, 0.3, 0.6)), Color(0.85, 0.2, 0.2), Vector3.ZERO)
+	_prop_part(_mower, _box_mesh(Vector3(0.06, 0.6, 0.06)), Color(0.3, 0.3, 0.35), Vector3(0, 0.4, -0.2))
+	_mower.visible = false
+	add_child(_mower)
+
+func _box_mesh(size: Vector3) -> Mesh:
+	var b := BoxMesh.new()
+	b.size = size
+	return b
+
+func _mat(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.9
+	return m
+
+func _add(mesh: Mesh, color: Color, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.material_override = _mat(color)
+	add_child(mi)
+	return mi
+
+func _box(size: Vector3, color: Color, pos: Vector3) -> MeshInstance3D:
+	return _add(_box_mesh(size), color, pos)
+
+func _sphere(radius: float, color: Color, pos: Vector3) -> MeshInstance3D:
+	var s := SphereMesh.new()
+	s.radius = radius
+	s.height = radius * 2.0
+	return _add(s, color, pos)
+
+func _sphere_cap(radius: float, color: Color, pos: Vector3) -> MeshInstance3D:
+	var s := SphereMesh.new()
+	s.radius = radius
+	s.height = radius * 0.9
+	s.is_hemisphere = true
+	return _add(s, color, pos)
+
+func _prop_part(parent: Node3D, mesh: Mesh, color: Color, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.material_override = _mat(color)
+	parent.add_child(mi)
+	return mi
+
+func set_mowing(on: bool) -> void:
+	mowing = on
+	_mower.visible = on
+	for arm in _arms:
+		arm.position.z = 0.22 if on else 0.0
+
+func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	else:
+		velocity.y = 0.0
+
+	var dir := Vector3(input_vector.x, 0.0, input_vector.y)
+	if dir.length() > 1.0:
+		dir = dir.normalized()
+	velocity.x = dir.x * SPEED
+	velocity.z = dir.z * SPEED
+	move_and_slide()
+
+	if dir.length() > 0.15:
+		var want := atan2(dir.x, dir.z)
+		rotation.y = lerp_angle(rotation.y, want, TURN_SPEED * delta)
+
+	# Keep the child inside the yard.
+	global_position.x = clampf(global_position.x, -21.0, 21.0)
+	global_position.z = clampf(global_position.z, -21.0, 21.0)
