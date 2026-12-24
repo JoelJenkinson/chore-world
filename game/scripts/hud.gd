@@ -13,6 +13,7 @@ signal mop_pressed
 signal zoom_pressed(step: float)
 signal delete_pressed
 signal turn_pressed
+signal home_pressed
 
 var joystick: Control
 var _points_label: Label
@@ -35,6 +36,7 @@ var _drag_dx := 0.0
 var _drag_from := 0
 var _delete_button: Button
 var _turn_button: Button
+var _home_button: Button
 
 const INK := Color(0.16, 0.13, 0.1)
 const CARD := Color(1.0, 0.97, 0.88, 0.95)
@@ -182,6 +184,12 @@ func build(catalogue: Array) -> void:
 	_pin(_turn_button, 1.0, 0.0, -392.0, 16.0, -212.0, 100.0)
 	_turn_button.visible = false
 	add_child(_turn_button)
+
+	# Home button: opens the home picker. Under Remove, out of the way.
+	_home_button = _button("Home", 22, CARD)
+	_home_button.pressed.connect(func() -> void: home_pressed.emit())
+	_pin(_home_button, 1.0, 0.0, -204.0, 112.0, -24.0, 164.0)
+	add_child(_home_button)
 
 	# Thumb stick, bottom left.
 	joystick = preload("res://scripts/joystick.gd").new()

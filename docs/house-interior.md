@@ -81,3 +81,6 @@ Every placed prop can be tapped. Tapping a prop says its name.
 | 6 | Hint near the door and on entering and leaving | [x] |
 | 7 | Mop the tiles inside: tap "Mop the floor", walk on the dirty tiles, +10 points | [x] |
 | 8 | Rooms and furniture inside (Phase 2) | later |
+
+Step 8 is planned in [house-build-mode.md](house-build-mode.md): house plan file,
+build mode, rooms, floors, and whether Tiled helps.

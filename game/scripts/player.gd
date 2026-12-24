@@ -7,6 +7,10 @@ const GRAVITY := 22.0
 const TURN_SPEED := 8.0
 
 var input_vector := Vector2.ZERO
+var min_x := -21.0
+var min_z := -27.3
+var max_x := 21.0
+var max_z := 21.0
 var mowing := false
 var mopping := false
 var _mower: Node3D
@@ -128,6 +132,6 @@ func _physics_process(delta: float) -> void:
 		var want := atan2(dir.x, dir.z)
 		rotation.y = lerp_angle(rotation.y, want, TURN_SPEED * delta)
 
-	# Keep the child inside the yard and the house room.
-	global_position.x = clampf(global_position.x, -21.0, 21.0)
-	global_position.z = clampf(global_position.z, -27.3, 21.0)
+	# Keep the child inside the plot of the chosen home.
+	global_position.x = clampf(global_position.x, min_x, max_x)
+	global_position.z = clampf(global_position.z, min_z, max_z)

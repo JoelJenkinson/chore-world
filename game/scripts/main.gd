@@ -5,10 +5,6 @@ extends Node3D
 ## Save shape already has room for the wallet log (scripts/save.gd).
 
 const CELL := 2.0
-const YARD_CELLS := 9
-const LAWN_ORIGIN := Vector2(-12.0, -8.0)
-const LAWN_CELL := 4.0
-const LAWN_SIZE := Vector2i(6, 4)
 const MOW_POINTS := 10
 const WINDOWS_POINTS := 10
 const MOP_POINTS := 10
@@ -22,9 +18,14 @@ const FLOOR_LIGHT := Color(0.86, 0.79, 0.66)
 const FLOOR_DARK := Color(0.66, 0.57, 0.44)
 const FLOOR_DIRTY_LIGHT := Color(0.5, 0.42, 0.3)
 const FLOOR_DIRTY_DARK := Color(0.37, 0.3, 0.21)
-const FLOOR_COLS := 5
-const FLOOR_ROWS := 3
-const MOP_FLOOR_TILES := FLOOR_COLS * FLOOR_ROWS
+const TILE_W := 2.28
+const TILE_D := 1.8
+const LAYOUTS_PATH := "res://data/house.json"
+const FLOOR_KINDS := {
+	"wood": [Color(0.86, 0.79, 0.66), Color(0.66, 0.57, 0.44)],
+	"stone": [Color(0.84, 0.84, 0.82), Color(0.68, 0.68, 0.66)],
+	"carpet": [Color(0.62, 0.72, 0.86), Color(0.52, 0.62, 0.78)],
+}
 
 const CATALOGUE := [
 	{"id": "tree", "label": "Tree", "color": Color(0.24, 0.55, 0.24), "parts": [
@@ -130,8 +131,27 @@ var floor_tiles := {}
 var floor_clean := {}
 var prop_nodes := {}
 var window_meshes: Array[MeshInstance3D] = []
+# The chosen home layout (data/house.json) and the numbers taken from it.
+var layouts := {}
+var plan := {}
+var layout_menu: Control
+var house_cols := 5
+var house_rows := 3
+var half_w := 5.7
+var half_d := 2.7
+var house_z := -25.0
+var wall_height := 3.2
+var door_x := 0.0
+var yard_cells := 9
+var lawn_x := -12.0
+var lawn_z := -8.0
+var lawn_cols := 6
+var lawn_rows := 4
+var lawn_cell := 4.0
+var player_min := Vector2(-21.0, -27.3)
+var player_max := Vector2(21.0, 21.0)
 var house_front: Node3D
-var house_roof: MeshInstance3D
+var house_roof: Node3D
 var door_pivot: Node3D
 var door_body: StaticBody3D
 var door_open := false
@@ -141,6 +161,15 @@ var rot_step := 0
 var cam_offset := Vector3(0.0, 6.7, 21.0)
 
 func _ready() -> void:
+	layouts = _load_layouts()
+	if not layouts.has(Save.layout()):
+		_open_layout_menu(true)
+		return
+	_start_world()
+
+func _start_world() -> void:
+	plan = layouts[Save.layout()]
+	_apply_plan()
 	_build_light()
 	_build_ground()
 	_build_house()
@@ -153,6 +182,82 @@ func _ready() -> void:
 	_restore_floor()
 	_run_first_day()
 	_refresh_chores()
+
+# --- layouts -------------------------------------------------------------
+
+## The house plans and plots live in one file, data/house.json.
+func _load_layouts() -> Dictionary:
+	if not FileAccess.file_exists(LAYOUTS_PATH):
+		push_error("Chore World: missing " + LAYOUTS_PATH)
+		return {}
+	var f := FileAccess.open(LAYOUTS_PATH, FileAccess.READ)
+	if f == null:
+		push_error("Chore World: cannot read " + LAYOUTS_PATH)
+		return {}
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("Chore World: bad JSON in " + LAYOUTS_PATH)
+		return {}
+	var found: Variant = parsed.get("layouts", {})
+	if typeof(found) != TYPE_DICTIONARY:
+		return {}
+	return found
+
+## Read the numbers of the chosen layout into the vars the game uses.
+func _apply_plan() -> void:
+	house_cols = int(plan.get("cols", 5))
+	house_rows = int(plan.get("rows", 3))
+	half_w = house_cols * TILE_W * 0.5
+	half_d = house_rows * TILE_D * 0.5
+	house_z = float(plan.get("house_z", -25.0))
+	wall_height = float(plan.get("wall_height", 3.2))
+	door_x = float(plan.get("door_x", 0.0))
+	yard_cells = int(plan.get("yard_cells", 9))
+	var lawn: Dictionary = plan.get("lawn", {})
+	lawn_x = float(lawn.get("x", -12.0))
+	lawn_z = float(lawn.get("z", -8.0))
+	lawn_cols = int(lawn.get("cols", 6))
+	lawn_rows = int(lawn.get("rows", 4))
+	lawn_cell = float(lawn.get("cell", 4.0))
+	var b: Array = plan.get("player_bounds", [-21.0, -27.3, 21.0, 21.0])
+	if b.size() >= 4:
+		player_min = Vector2(float(b[0]), float(b[1]))
+		player_max = Vector2(float(b[2]), float(b[3]))
+
+func _color_from(v: Variant, fallback: Color) -> Color:
+	if typeof(v) == TYPE_ARRAY and (v as Array).size() >= 3:
+		return Color(float(v[0]), float(v[1]), float(v[2]))
+	return fallback
+
+## The home picker. It covers the screen until a home is chosen.
+func _open_layout_menu(first_start: bool) -> void:
+	if layout_menu == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 10
+		add_child(layer)
+		layout_menu = preload("res://scripts/layout_menu.gd").new()
+		layer.add_child(layout_menu)
+		layout_menu.layout_picked.connect(_on_layout_picked)
+		layout_menu.closed.connect(_on_layout_menu_closed)
+	if hud != null and hud.joystick != null:
+		hud.joystick.value = Vector2.ZERO
+	layout_menu.open(layouts, Save.layout(), first_start)
+
+func _on_home_pressed() -> void:
+	Sfx.play("tap")
+	_open_layout_menu(false)
+
+func _on_layout_menu_closed() -> void:
+	if layout_menu != null:
+		layout_menu.visible = false
+
+func _on_layout_picked(id: String) -> void:
+	Save.start_new_home(id)
+	call_deferred("_reload_world")
+
+func _reload_world() -> void:
+	get_tree().reload_current_scene()
 
 # --- scene ---------------------------------------------------------------
 
@@ -195,43 +300,69 @@ func _build_ground() -> void:
 
 func _build_house() -> void:
 	var house := Node3D.new()
-	house.position = Vector3(0, 0, -25)
+	house.position = Vector3(0, 0, house_z)
 	add_child(house)
-	var wall := Color(0.95, 0.9, 0.78)
+	var wall := _color_from(plan.get("wall", []), Color(0.95, 0.9, 0.78))
+	var roof_col := _color_from(plan.get("roof", []), Color(0.6, 0.3, 0.28))
+	var front_wall_z := half_d + 0.15
+	var outer_half_w := half_w + 0.3
+	var outer_half_d := half_d + 0.3
 
-	# Floor tiles inside: a checker. They start dirty and turn clean when mopped.
-	for fx in FLOOR_COLS:
-		for fz in FLOOR_ROWS:
-			var fcol := FLOOR_LIGHT if (fx + fz) % 2 == 0 else FLOOR_DARK
-			var tile := _mesh_part(house, "box", Vector3(2.28, 0.06, 1.8), Vector3(-4.56 + fx * 2.28, 0.03, -1.8 + fz * 1.8), fcol)
+	# Floor tiles inside: a checker per floor kind. They start dirty and turn
+	# clean when mopped.
+	var floor_data: Variant = plan.get("floor", "wood")
+	for fx in house_cols:
+		for fz in house_rows:
+			var kind := str(floor_data) if typeof(floor_data) == TYPE_STRING else str(floor_data[fz * house_cols + fx])
+			var pair: Array = FLOOR_KINDS.get(kind, FLOOR_KINDS["wood"])
+			var fcol: Color = pair[(fx + fz) % 2]
+			var tile := _mesh_part(house, "box", Vector3(TILE_W, 0.06, TILE_D), Vector3(-half_w + (fx + 0.5) * TILE_W, 0.03, -half_d + (fz + 0.5) * TILE_D), fcol)
 			floor_tiles[Vector2i(fx, fz)] = tile
 			floor_clean[Vector2i(fx, fz)] = fcol
 
 	# Back and side walls stay up all the time.
-	_solid_wall(house, Vector3(12, 3.2, 0.3), Vector3(0, 1.6, -2.85), wall)
-	_solid_wall(house, Vector3(0.3, 3.2, 6), Vector3(-5.85, 1.6, 0), wall)
-	_solid_wall(house, Vector3(0.3, 3.2, 6), Vector3(5.85, 1.6, 0), wall)
+	_solid_wall(house, Vector3(outer_half_w * 2.0, wall_height, 0.3), Vector3(0, wall_height * 0.5, -front_wall_z), wall)
+	_solid_wall(house, Vector3(0.3, wall_height, outer_half_d * 2.0), Vector3(-half_w - 0.15, wall_height * 0.5, 0), wall)
+	_solid_wall(house, Vector3(0.3, wall_height, outer_half_d * 2.0), Vector3(half_w + 0.15, wall_height * 0.5, 0), wall)
+
+	# Inner walls between rooms. A missing wall is an open way through.
+	for e in plan.get("inner_walls_v", []):
+		var iv := int(e[0])
+		var jv := int(e[1])
+		_solid_wall(house, Vector3(0.3, wall_height, TILE_D), Vector3(-half_w + iv * TILE_W, wall_height * 0.5, -half_d + (jv + 0.5) * TILE_D), wall)
+	for e in plan.get("inner_walls_h", []):
+		var ih := int(e[0])
+		var jh := int(e[1])
+		_solid_wall(house, Vector3(TILE_W, wall_height, 0.3), Vector3(-half_w + (ih + 0.5) * TILE_W, wall_height * 0.5, -half_d + jh * TILE_D), wall)
 
 	# The front of the house hides while the child is inside (cutaway), so the
 	# camera in front and above can always see the child in the room.
 	house_front = Node3D.new()
 	house.add_child(house_front)
-	_solid_wall(house_front, Vector3(5.1, 3.2, 0.3), Vector3(-3.45, 1.6, 2.85), wall)
-	_solid_wall(house_front, Vector3(5.1, 3.2, 0.3), Vector3(3.45, 1.6, 2.85), wall)
-	_mesh_part(house_front, "box", Vector3(1.8, 0.9, 0.3), Vector3(0, 2.75, 2.85), wall)
-	for wx in [-4.2, 4.2]:
-		var win := _mesh_part(house_front, "box", Vector3(1.8, 1.2, 0.12), Vector3(wx, 1.7, 3.02), WINDOW_DIRTY)
+	var gap_l := door_x - 0.9
+	var gap_r := door_x + 0.9
+	if gap_l > -outer_half_w + 0.05:
+		var lw := gap_l + outer_half_w
+		_solid_wall(house_front, Vector3(lw, wall_height, 0.3), Vector3(-outer_half_w + lw * 0.5, wall_height * 0.5, front_wall_z), wall)
+	if outer_half_w - gap_r > 0.05:
+		var rw := outer_half_w - gap_r
+		_solid_wall(house_front, Vector3(rw, wall_height, 0.3), Vector3(gap_r + rw * 0.5, wall_height * 0.5, front_wall_z), wall)
+	var lintel_h := wall_height - 2.3
+	if lintel_h > 0.05:
+		_mesh_part(house_front, "box", Vector3(1.8, lintel_h, 0.3), Vector3(door_x, 2.3 + lintel_h * 0.5, front_wall_z), wall)
+	for wx in plan.get("windows", [-4.2, 4.2]):
+		var win := _mesh_part(house_front, "box", Vector3(1.8, 1.2, 0.12), Vector3(float(wx), 1.7, front_wall_z + 0.17), WINDOW_DIRTY)
 		window_meshes.append(win)
 
-	# The door. It swings inward from a hinge on the left.
+	# The door. It swings inward from a hinge on its left side.
 	door_pivot = Node3D.new()
-	door_pivot.position = Vector3(-0.9, 0, 2.85)
+	door_pivot.position = Vector3(door_x - 0.9, 0, front_wall_z)
 	house_front.add_child(door_pivot)
 	_mesh_part(door_pivot, "box", Vector3(1.8, 2.3, 0.14), Vector3(0.9, 1.15, 0), Color(0.45, 0.3, 0.2))
 	_mesh_part(door_pivot, "sphere", Vector3(0.09, 0.09, 0.09), Vector3(1.5, 1.1, 0.12), Color(0.96, 0.82, 0.35))
 
 	door_body = StaticBody3D.new()
-	door_body.position = Vector3(0, 1.15, 2.85)
+	door_body.position = Vector3(door_x, 1.15, front_wall_z)
 	var door_shape := CollisionShape3D.new()
 	var door_box := BoxShape3D.new()
 	door_box.size = Vector3(1.8, 2.3, 0.2)
@@ -240,7 +371,32 @@ func _build_house() -> void:
 	house_front.add_child(door_body)
 
 	# Roof hides with the front.
-	house_roof = _mesh_part(house, "box", Vector3(13, 0.5, 7), Vector3(0, 3.45, 0), Color(0.6, 0.3, 0.28))
+	house_roof = Node3D.new()
+	house.add_child(house_roof)
+	_mesh_part(house_roof, "box", Vector3(outer_half_w * 2.0 + 1.0, 0.5, outer_half_d * 2.0 + 1.0), Vector3(0, wall_height + 0.25, 0), roof_col)
+	if bool(plan.get("roof_garden", false)):
+		_build_roof_garden(house_roof, outer_half_w, outer_half_d)
+
+## A green roof with a rail and a few plants, for the apartment.
+func _build_roof_garden(parent: Node3D, outer_half_w: float, outer_half_d: float) -> void:
+	var top := wall_height + 0.5
+	var gw := outer_half_w * 2.0 - 1.6
+	var gd := outer_half_d * 2.0 - 1.6
+	_mesh_part(parent, "box", Vector3(gw, 0.16, gd), Vector3(0, top + 0.08, 0), Color(0.36, 0.62, 0.3))
+	var rail := Color(0.9, 0.9, 0.88)
+	_mesh_part(parent, "box", Vector3(gw + 0.3, 0.12, 0.12), Vector3(0, top + 0.85, gd * 0.5 + 0.2), rail)
+	_mesh_part(parent, "box", Vector3(gw + 0.3, 0.12, 0.12), Vector3(0, top + 0.85, -gd * 0.5 - 0.2), rail)
+	_mesh_part(parent, "box", Vector3(0.12, 0.12, gd + 0.3), Vector3(gw * 0.5 + 0.2, top + 0.85, 0), rail)
+	_mesh_part(parent, "box", Vector3(0.12, 0.12, gd + 0.3), Vector3(-gw * 0.5 - 0.2, top + 0.85, 0), rail)
+	var posts := [Vector2(-gw * 0.5, gd * 0.5), Vector2(gw * 0.5, gd * 0.5), Vector2(gw * 0.5, -gd * 0.5), Vector2(-gw * 0.5, -gd * 0.5), Vector2(0, -gd * 0.5), Vector2(0, gd * 0.5)]
+	for p in posts:
+		_mesh_part(parent, "box", Vector3(0.1, 0.95, 0.1), Vector3(p.x, top + 0.55, p.y), rail)
+	var bushes := [Vector2(-3.2, -1.4), Vector2(3.0, 1.3), Vector2(-0.8, 1.5), Vector2(1.6, -1.5)]
+	for p in bushes:
+		_mesh_part(parent, "sphere", Vector3(0.55, 0.5, 0.55), Vector3(p.x, top + 0.45, p.y), Color(0.25, 0.55, 0.26))
+	var blooms := [Vector2(-2.0, -1.6), Vector2(0.4, 1.7), Vector2(3.6, -0.4), Vector2(-3.8, 0.6)]
+	for p in blooms:
+		_mesh_part(parent, "sphere", Vector3(0.26, 0.24, 0.26), Vector3(p.x, top + 0.35, p.y), Color(0.92, 0.5, 0.62))
 
 ## A wall with a matching block box.
 func _solid_wall(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
@@ -256,12 +412,12 @@ func _solid_wall(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> M
 	return mi
 
 func _build_lawn() -> void:
-	for cx in LAWN_SIZE.x:
-		for cz in LAWN_SIZE.y:
-			var centre := Vector3(LAWN_ORIGIN.x + (cx + 0.5) * LAWN_CELL, 0.02, LAWN_ORIGIN.y + (cz + 0.5) * LAWN_CELL)
+	for cx in lawn_cols:
+		for cz in lawn_rows:
+			var centre := Vector3(lawn_x + (cx + 0.5) * lawn_cell, 0.02, lawn_z + (cz + 0.5) * lawn_cell)
 			var tile := MeshInstance3D.new()
 			var plane := PlaneMesh.new()
-			plane.size = Vector2(LAWN_CELL, LAWN_CELL)
+			plane.size = Vector2(lawn_cell, lawn_cell)
 			tile.mesh = plane
 			tile.position = centre
 			tile.material_override = _material(Color(0.36, 0.66, 0.28))
@@ -283,6 +439,10 @@ func _build_lawn() -> void:
 func _build_player() -> void:
 	player = preload("res://scripts/player.gd").new()
 	player.position = Vector3(0, 0.1, 4)
+	player.min_x = player_min.x
+	player.min_z = player_min.y
+	player.max_x = player_max.x
+	player.max_z = player_max.y
 	add_child(player)
 
 func _build_camera() -> void:
@@ -306,6 +466,7 @@ func _build_hud() -> void:
 	hud.zoom_pressed.connect(_on_zoom_pressed)
 	hud.delete_pressed.connect(_on_delete_pressed)
 	hud.turn_pressed.connect(_on_turn_pressed)
+	hud.home_pressed.connect(_on_home_pressed)
 	hud.set_points(Save.points())
 	hud.set_hint("Pick a thing. Tap the yard.")
 
@@ -471,10 +632,17 @@ func _on_delete_pressed() -> void:
 func _cell_of(point: Vector3) -> Vector2i:
 	return Vector2i(roundi(point.x / CELL), roundi(point.z / CELL))
 
+## True when a point is inside the house and its walls.
+func _in_house(x: float, z: float) -> bool:
+	return absf(x) <= half_w + 0.45 and z >= house_z - half_d - 0.45 and z <= house_z + half_d + 0.45
+
 func _cell_valid(cell: Vector2i) -> bool:
-	if absi(cell.x) > YARD_CELLS or absi(cell.y) > YARD_CELLS:
+	if absi(cell.x) > yard_cells or absi(cell.y) > yard_cells:
 		return false
 	if occupied.has(cell):
+		return false
+	# No props inside the house, or on the plot of another home.
+	if _in_house(cell.x * CELL, cell.y * CELL):
 		return false
 	# Never put a prop where the child stands, or the child would be stuck.
 	if _cell_of(player.global_position) == cell:
@@ -507,6 +675,8 @@ func _update_ghost(screen: Vector2) -> void:
 			mi.material_override = _ghost_material(tint)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if player == null or camera == null:
+		return
 	if deleting:
 		if event is InputEventMouseButton:
 			var db := event as InputEventMouseButton
@@ -608,7 +778,7 @@ func _refresh_chores() -> void:
 	else:
 		hud.set_mow_ready()
 	if mowing:
-		hud.set_mowing(float(_mown_count()) / 24.0)
+		hud.set_mowing(float(_mown_count()) / float(_lawn_total()))
 		hud.set_hint("Walk on the grass to cut it.")
 	if Save.chore_state(WINDOWS_CHORE) == "paid":
 		_clean_windows()
@@ -624,20 +794,23 @@ func _refresh_chores() -> void:
 	else:
 		hud.set_mop_ready()
 	if mopping:
-		hud.set_mopping(float(_mopped_count()) / float(MOP_FLOOR_TILES))
+		hud.set_mopping(float(_mopped_count()) / float(maxi(floor_tiles.size(), 1)))
 		hud.set_hint("Walk on the dirty tiles to mop them." if inside else "Go inside the house. Mop the floor.")
+
+func _lawn_total() -> int:
+	return maxi(lawn_cols * lawn_rows, 1)
 
 func _mown_count() -> int:
 	var count := 0
-	for cx in LAWN_SIZE.x:
-		for cz in LAWN_SIZE.y:
+	for cx in lawn_cols:
+		for cz in lawn_rows:
 			if Save.is_mown(Vector2i(cx, cz)):
 				count += 1
 	return count
 
 func _restore_lawn() -> void:
-	for cx in LAWN_SIZE.x:
-		for cz in LAWN_SIZE.y:
+	for cx in lawn_cols:
+		for cz in lawn_rows:
 			var cell := Vector2i(cx, cz)
 			if Save.is_mown(cell):
 				_cut_tile(cell)
@@ -671,7 +844,7 @@ func _on_mop_pressed() -> void:
 		hud.set_mow_ready()
 	mopping = true
 	player.set_mopping(true)
-	hud.set_mopping(float(_mopped_count()) / float(MOP_FLOOR_TILES))
+	hud.set_mopping(float(_mopped_count()) / float(maxi(floor_tiles.size(), 1)))
 	hud.set_hint("Walk on the dirty tiles to mop them." if inside else "Go inside the house. Mop the floor.")
 
 func _on_windows_pressed() -> void:
@@ -700,12 +873,12 @@ func _finish_windows() -> void:
 ## The floor tile under a point. Null-free: out of range returns a cell that
 ## the tile functions reject.
 func _floor_cell_at(p: Vector3) -> Vector2i:
-	var fx := int(floor((p.x + 5.7) / 2.28))
-	var fz := int(floor((p.z + 27.7) / 1.8))
+	var fx := int(floor((p.x + half_w) / TILE_W))
+	var fz := int(floor((p.z - house_z + half_d) / TILE_D))
 	return Vector2i(fx, fz)
 
 func _floor_cell_valid(cell: Vector2i) -> bool:
-	return cell.x >= 0 and cell.x < FLOOR_COLS and cell.y >= 0 and cell.y < FLOOR_ROWS
+	return floor_tiles.has(cell)
 
 func _paint_floor_tile(cell: Vector2i, clean: bool) -> void:
 	var tile: MeshInstance3D = floor_tiles.get(cell)
@@ -726,10 +899,9 @@ func _clean_floor() -> void:
 
 func _mopped_count() -> int:
 	var count := 0
-	for fx in FLOOR_COLS:
-		for fz in FLOOR_ROWS:
-			if Save.is_mopped(Vector2i(fx, fz)):
-				count += 1
+	for cell in floor_tiles:
+		if Save.is_mopped(cell):
+			count += 1
 	return count
 
 func _mop_cell(cell: Vector2i) -> bool:
@@ -739,7 +911,7 @@ func _mop_cell(cell: Vector2i) -> bool:
 		return false
 	Save.set_mopped(cell)
 	_paint_floor_tile(cell, true)
-	hud.set_mopping(float(_mopped_count()) / float(MOP_FLOOR_TILES))
+	hud.set_mopping(float(_mopped_count()) / float(maxi(floor_tiles.size(), 1)))
 	return true
 
 func _finish_mop() -> void:
@@ -761,6 +933,8 @@ func _on_zoom_pressed(step: float) -> void:
 	cam_offset = Vector3(0.0, flat * 0.32, flat)
 
 func _process(delta: float) -> void:
+	if player == null or camera == null:
+		return
 	# Camera follows the child, gently.
 	var want := player.global_position + cam_offset
 	camera.position = camera.position.lerp(want, clampf(8.0 * delta, 0.0, 1.0))
@@ -771,20 +945,20 @@ func _process(delta: float) -> void:
 
 	if mowing:
 		var p := player.global_position
-		var cx := int(floor((p.x - LAWN_ORIGIN.x) / LAWN_CELL))
-		var cz := int(floor((p.z - LAWN_ORIGIN.y) / LAWN_CELL))
+		var cx := int(floor((p.x - lawn_x) / lawn_cell))
+		var cz := int(floor((p.z - lawn_z) / lawn_cell))
 		# The mower cuts wide: the tile under the child and its four neighbours.
 		var cut := false
 		for step in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			cut = _mow_cell(Vector2i(cx, cz) + step) or cut
 		if cut:
 			Sfx.play("cut")
-		if _mown_count() >= 24:
+		if _mown_count() >= _lawn_total():
 			_finish_mow()
 
 	if cleaning:
 		var p := player.global_position
-		if p.z <= -20.0 and absf(p.x) <= 6.5:
+		if p.z <= house_z + half_d + 2.15 and absf(p.x) <= half_w + 0.8:
 			_finish_windows()
 
 	# Only mop when the child is inside the room, so a tile cannot be mopped
@@ -797,12 +971,12 @@ func _process(delta: float) -> void:
 			mopped_now = _mop_cell(fc + step) or mopped_now
 		if mopped_now:
 			Sfx.play("mop")
-		if _mopped_count() >= MOP_FLOOR_TILES:
+		if _mopped_count() >= floor_tiles.size():
 			_finish_mop()
 
 	# Cutaway: hide the roof and the front wall while the child is inside.
 	var pp := player.global_position
-	var want_inside := pp.z < -22.35 and absf(pp.x) < 5.9
+	var want_inside := pp.z < house_z + half_d - 0.05 and absf(pp.x) < half_w + 0.2
 	if want_inside != inside:
 		inside = want_inside
 		house_front.visible = not inside
@@ -817,7 +991,7 @@ func _process(delta: float) -> void:
 
 	# Hint near a shut door.
 	if not door_open and not inside and selected_id == "" and not deleting and not mowing and not cleaning and not mopping:
-		var near := pp.z <= -19.0 and pp.z >= -21.75 and absf(pp.x) <= 3.0
+		var near := pp.z <= house_z + half_d + 3.15 and pp.z >= house_z + half_d + 0.4 and absf(pp.x - door_x) <= 3.0
 		if near and not door_hint_on:
 			door_hint_on = true
 			hud.set_hint("Tap the door to open it.")
@@ -848,13 +1022,13 @@ func _aim_camera() -> void:
 		aim_y = clampf(aim_y - off / px_per_m, -8.0, 4.0)
 
 func _mow_cell(cell: Vector2i) -> bool:
-	if cell.x < 0 or cell.x >= LAWN_SIZE.x or cell.y < 0 or cell.y >= LAWN_SIZE.y:
+	if cell.x < 0 or cell.x >= lawn_cols or cell.y < 0 or cell.y >= lawn_rows:
 		return false
 	if Save.is_mown(cell):
 		return false
 	Save.set_mown(cell)
 	_cut_tile(cell)
-	hud.set_mowing(float(_mown_count()) / 24.0)
+	hud.set_mowing(float(_mown_count()) / float(_lawn_total()))
 	return true
 
 func _finish_mow() -> void:
@@ -873,21 +1047,18 @@ func _finish_mow() -> void:
 func _run_first_day() -> void:
 	if bool(Save.world.get("first_day", false)):
 		return
-	var starter := [
-		["tree", Vector2i(-8, -8)],
-		["bush", Vector2i(-6, -5)],
-		["flowers", Vector2i(8, -8)],
-		["bench", Vector2i(-3, -9)],
-		["table", Vector2i(3, -9)],
-		["rock", Vector2i(9, 5)],
-		["vegplot", Vector2i(-9, 3)],
-		["ball", Vector2i(1, -3)],
-	]
-	for item in starter:
-		var cell: Vector2i = item[1]
-		if not occupied.has(cell):
-			_place_prop(str(item[0]), cell)
-			Save.add_prop(str(item[0]), cell)
+# The first-day things come from the chosen layout.
+	for item in plan.get("starter", []):
+		var id := str(item.get("id", ""))
+		var cell := Vector2i(int(item.get("x", 0)), int(item.get("z", 0)))
+		if _entry(id).is_empty() or occupied.has(cell):
+			continue
+		if absi(cell.x) > yard_cells or absi(cell.y) > yard_cells:
+			continue
+		if _in_house(cell.x * CELL, cell.y * CELL):
+			continue
+		_place_prop(id, cell)
+		Save.add_prop(id, cell)
 	# The gift, with its own id in the log, so a sync can never duplicate it.
 	if Save.wallet["log"].is_empty():
 		Save.earn(FIRST_DAY_POINTS, "first day")

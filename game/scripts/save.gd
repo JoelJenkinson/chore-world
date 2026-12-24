@@ -9,7 +9,7 @@ extends Node
 
 const WORLD_PATH := "user://world.json"
 const WALLET_PATH := "user://wallet.json"
-const VERSION := 3
+const VERSION := 4
 
 var world: Dictionary = {}
 var wallet: Dictionary = {}
@@ -30,6 +30,8 @@ func load_all() -> void:
 		world["mopped"] = []
 	if not world.has("first_day"):
 		world["first_day"] = false
+	if not world.has("layout"):
+		world["layout"] = ""
 	if not wallet.has("log"):
 		wallet["log"] = []
 	if not wallet.has("next_id"):
@@ -44,6 +46,7 @@ func _new_world() -> Dictionary:
 		"lawn": [],
 		"mopped": [],
 		"first_day": false,
+		"layout": "",
 	}
 
 func _read(path: String, fallback: Dictionary) -> Dictionary:
@@ -146,4 +149,16 @@ func set_mopped(cell: Vector2i) -> void:
 	if world["mopped"].has(key):
 		return
 	world["mopped"].append(key)
+	save_all()
+
+# --- the home layout --------------------------------------------------------
+
+func layout() -> String:
+	return str(world.get("layout", ""))
+
+## Start again on a new home: a fresh world and the first-day 30 points.
+func start_new_home(layout_id: String) -> void:
+	world = _new_world()
+	world["layout"] = layout_id
+	wallet = {"next_id": 1, "log": []}
 	save_all()
