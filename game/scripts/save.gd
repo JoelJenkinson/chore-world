@@ -9,7 +9,7 @@ extends Node
 
 const WORLD_PATH := "user://world.json"
 const WALLET_PATH := "user://wallet.json"
-const VERSION := 1
+const VERSION := 2
 
 var world: Dictionary = {}
 var wallet: Dictionary = {}
@@ -114,8 +114,8 @@ func set_chore_state(chore_id: String, state: String) -> void:
 
 # --- the yard ---------------------------------------------------------------
 
-func add_prop(prop_id: String, cell: Vector2i) -> void:
-	world["props"].append({"id": prop_id, "x": cell.x, "z": cell.y})
+func add_prop(prop_id: String, cell: Vector2i, rot_deg := 0) -> void:
+	world["props"].append({"id": prop_id, "x": cell.x, "z": cell.y, "rot": rot_deg})
 	save_all()
 
 func remove_prop(cell: Vector2i) -> void:

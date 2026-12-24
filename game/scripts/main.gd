@@ -72,6 +72,29 @@ const CATALOGUE := [
 		{"shape": "box", "size": Vector3(1.7, 1.2, 1.2), "pos": Vector3(0, 0.6, 0), "color": Color(0.9, 0.8, 0.35)}]},
 ]
 
+## Which props stop the child. Flat or low things (flowers, ball, sand, pool)
+## are left out on purpose, so the child can walk over them.
+## Height covers the whole drawn prop, so a tap on any part of it (leaves too)
+## hits the box. Only the footprint matters for walking, so tall boxes are fine.
+const BLOCK := {
+	"tree": Vector3(2.0, 5.0, 2.0),
+	"bush": Vector3(1.2, 1.8, 1.2),
+	"fence": Vector3(2.0, 1.4, 0.3),
+	"rock": Vector3(2.0, 1.8, 2.0),
+	"bench": Vector3(2.2, 1.2, 0.9),
+	"table": Vector3(1.8, 1.0, 1.2),
+	"chair": Vector3(0.9, 1.3, 0.9),
+	"lamp": Vector3(0.4, 3.6, 0.4),
+	"swing": Vector3(3.2, 2.6, 0.6),
+	"shed": Vector3(3.0, 2.8, 3.0),
+	"vegplot": Vector3(3.0, 0.6, 2.0),
+	"barrel": Vector3(1.0, 1.1, 1.0),
+	"well": Vector3(2.6, 2.0, 2.6),
+	"sign": Vector3(1.5, 2.3, 0.4),
+	"doghouse": Vector3(2.0, 2.0, 2.0),
+	"hay": Vector3(1.7, 1.2, 1.2),
+}
+
 var player: CharacterBody3D
 var camera: Camera3D
 var hud: Control
@@ -85,6 +108,14 @@ var cleaning := false
 var deleting := false
 var prop_nodes := {}
 var window_meshes: Array[MeshInstance3D] = []
+var house_front: Node3D
+var house_roof: MeshInstance3D
+var door_pivot: Node3D
+var door_body: StaticBody3D
+var door_open := false
+var inside := false
+var door_hint_on := false
+var rot_step := 0
 var cam_offset := Vector3(0.0, 6.7, 21.0)
 
 func _ready() -> void:
@@ -143,21 +174,61 @@ func _build_house() -> void:
 	var house := Node3D.new()
 	house.position = Vector3(0, 0, -25)
 	add_child(house)
-	_mesh_part(house, "box", Vector3(12, 3.5, 6), Vector3(0, 1.75, 0), Color(0.95, 0.9, 0.78))
-	_mesh_part(house, "box", Vector3(13, 0.6, 7), Vector3(0, 3.7, 0), Color(0.6, 0.3, 0.28))
-	_mesh_part(house, "box", Vector3(1.6, 2.2, 0.2), Vector3(0, 1.1, 3.05), Color(0.45, 0.3, 0.2))
+	var wall := Color(0.95, 0.9, 0.78)
+
+	# Floor tiles inside: a light checker so the room reads as a room.
+	for fx in 5:
+		for fz in 3:
+			var fcol := Color(0.86, 0.79, 0.66) if (fx + fz) % 2 == 0 else Color(0.66, 0.57, 0.44)
+			_mesh_part(house, "box", Vector3(2.28, 0.06, 1.8), Vector3(-4.56 + fx * 2.28, 0.03, -1.8 + fz * 1.8), fcol)
+
+	# Back and side walls stay up all the time.
+	_solid_wall(house, Vector3(12, 3.2, 0.3), Vector3(0, 1.6, -2.85), wall)
+	_solid_wall(house, Vector3(0.3, 3.2, 6), Vector3(-5.85, 1.6, 0), wall)
+	_solid_wall(house, Vector3(0.3, 3.2, 6), Vector3(5.85, 1.6, 0), wall)
+
+	# The front of the house hides while the child is inside (cutaway), so the
+	# camera in front and above can always see the child in the room.
+	house_front = Node3D.new()
+	house.add_child(house_front)
+	_solid_wall(house_front, Vector3(5.1, 3.2, 0.3), Vector3(-3.45, 1.6, 2.85), wall)
+	_solid_wall(house_front, Vector3(5.1, 3.2, 0.3), Vector3(3.45, 1.6, 2.85), wall)
+	_mesh_part(house_front, "box", Vector3(1.8, 0.9, 0.3), Vector3(0, 2.75, 2.85), wall)
 	for wx in [-4.2, 4.2]:
-		var win := _mesh_part(house, "box", Vector3(1.8, 1.2, 0.1), Vector3(wx, 2.2, 3.05), WINDOW_DIRTY)
+		var win := _mesh_part(house_front, "box", Vector3(1.8, 1.2, 0.12), Vector3(wx, 1.7, 3.02), WINDOW_DIRTY)
 		window_meshes.append(win)
 
+	# The door. It swings inward from a hinge on the left.
+	door_pivot = Node3D.new()
+	door_pivot.position = Vector3(-0.9, 0, 2.85)
+	house_front.add_child(door_pivot)
+	_mesh_part(door_pivot, "box", Vector3(1.8, 2.3, 0.14), Vector3(0.9, 1.15, 0), Color(0.45, 0.3, 0.2))
+	_mesh_part(door_pivot, "sphere", Vector3(0.09, 0.09, 0.09), Vector3(1.5, 1.1, 0.12), Color(0.96, 0.82, 0.35))
+
+	door_body = StaticBody3D.new()
+	door_body.position = Vector3(0, 1.15, 2.85)
+	var door_shape := CollisionShape3D.new()
+	var door_box := BoxShape3D.new()
+	door_box.size = Vector3(1.8, 2.3, 0.2)
+	door_shape.shape = door_box
+	door_body.add_child(door_shape)
+	house_front.add_child(door_body)
+
+	# Roof hides with the front.
+	house_roof = _mesh_part(house, "box", Vector3(13, 0.5, 7), Vector3(0, 3.45, 0), Color(0.6, 0.3, 0.28))
+
+## A wall with a matching block box.
+func _solid_wall(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
+	var mi := _mesh_part(parent, "box", size, pos, color)
 	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
+	body.position = pos
+	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(12, 3.5, 6)
-	shape.shape = box
-	shape.position.y = 1.75
-	body.add_child(shape)
-	house.add_child(body)
+	box.size = size
+	cs.shape = box
+	body.add_child(cs)
+	parent.add_child(body)
+	return mi
 
 func _build_lawn() -> void:
 	for cx in LAWN_SIZE.x:
@@ -208,6 +279,7 @@ func _build_hud() -> void:
 	hud.windows_pressed.connect(_on_windows_pressed)
 	hud.zoom_pressed.connect(_on_zoom_pressed)
 	hud.delete_pressed.connect(_on_delete_pressed)
+	hud.turn_pressed.connect(_on_turn_pressed)
 	hud.set_points(Save.points())
 	hud.set_hint("Pick a thing. Tap the yard.")
 
@@ -268,7 +340,7 @@ func _entry(id: String) -> Dictionary:
 			return item
 	return {}
 
-func _make_prop(id: String, ghost := false, tint := Color.WHITE) -> Node3D:
+func _make_prop(id: String, ghost := false, tint := Color.WHITE, rot_deg := 0) -> Node3D:
 	var root := Node3D.new()
 	var entry := _entry(id)
 	if entry.is_empty():
@@ -282,11 +354,26 @@ func _make_prop(id: String, ghost := false, tint := Color.WHITE) -> Node3D:
 		else:
 			mi.material_override = _material(part["color"])
 		root.add_child(mi)
+	# Solid props get a block box. The box turns with the prop.
+	if not ghost and BLOCK.has(id):
+		var bsize: Vector3 = BLOCK[id]
+		if int(rot_deg) % 180 == 90:
+			bsize = Vector3(bsize.z, bsize.y, bsize.x)
+		var body := StaticBody3D.new()
+		body.set_meta("prop_id", id)
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = bsize
+		cs.shape = box
+		cs.position.y = bsize.y * 0.5
+		body.add_child(cs)
+		root.add_child(body)
 	return root
 
-func _place_prop(id: String, cell: Vector2i) -> void:
-	var prop := _make_prop(id)
+func _place_prop(id: String, cell: Vector2i, rot_deg := 0) -> void:
+	var prop := _make_prop(id, false, Color.WHITE, rot_deg)
 	prop.position = Vector3(cell.x * CELL, 0.0, cell.y * CELL)
+	prop.rotation_degrees.y = rot_deg
 	add_child(prop)
 	occupied[cell] = true
 	prop_nodes[cell] = prop
@@ -304,7 +391,7 @@ func _load_saved_props() -> void:
 		var id := str(p.get("id", ""))
 		var cell := Vector2i(int(p.get("x", 0)), int(p.get("z", 0)))
 		if id != "" and _entry(id).size() > 0:
-			_place_prop(id, cell)
+			_place_prop(id, cell, int(p.get("rot", 0)))
 
 func _on_prop_picked(id: String) -> void:
 	Sfx.play("tap")
@@ -315,19 +402,30 @@ func _on_prop_picked(id: String) -> void:
 		ghost.queue_free()
 		ghost = null
 	selected_id = id
+	rot_step = 0
+	hud.set_turn_visible(id != "")
 	if id == "":
 		hud.set_hint("Pick a thing. Tap the yard.")
 		return
 	ghost = _make_prop(id, true, Color(0.3, 0.9, 0.35))
 	ghost.visible = false
 	add_child(ghost)
-	hud.set_hint("Tap the yard to place it.")
+	hud.set_hint("Tap the yard to place it. Use Turn to spin it.")
+
+func _on_turn_pressed() -> void:
+	if selected_id == "":
+		return
+	rot_step = (rot_step + 1) % 4
+	if ghost != null:
+		ghost.rotation_degrees.y = rot_step * 90.0
+	Sfx.play("tap")
 
 func _on_delete_pressed() -> void:
 	Sfx.play("tap")
 	deleting = not deleting
 	if deleting:
 		selected_id = ""
+		hud.set_turn_visible(false)
 		if ghost != null:
 			ghost.queue_free()
 			ghost = null
@@ -343,7 +441,10 @@ func _cell_of(point: Vector3) -> Vector2i:
 func _cell_valid(cell: Vector2i) -> bool:
 	if absi(cell.x) > YARD_CELLS or absi(cell.y) > YARD_CELLS:
 		return false
-	return not occupied.has(cell)
+	if occupied.has(cell):
+		return false
+	# Never put a prop where the child stands, or the child would be stuck.
+	return _cell_of(player.global_position) != cell
 
 func _ground_point(screen: Vector2) -> Vector3:
 	var from := camera.project_ray_origin(screen)
@@ -370,31 +471,88 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
 			var db := event as InputEventMouseButton
 			if db.pressed and db.button_index == MOUSE_BUTTON_LEFT:
-				var dcell := _cell_of(_ground_point(db.position))
+				var dcell := _tapped_cell(db.position)
 				if prop_nodes.has(dcell):
 					_remove_prop(dcell)
 					Sfx.play("remove")
 					hud.set_hint("Removed. Tap Done when you finish.")
 		return
-	if selected_id == "":
+	if selected_id != "":
+		if event is InputEventMouseMotion:
+			_update_ghost((event as InputEventMouseMotion).position)
+		elif event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				var cell := _cell_of(_ground_point(mb.position))
+				if _cell_valid(cell):
+					var rot_deg := rot_step * 90
+					_place_prop(selected_id, cell, rot_deg)
+					Save.add_prop(selected_id, cell, rot_deg)
+					hud.set_hint("Placed. Tap again for more.")
+					Sfx.play("place")
+					# Hide the ghost until the finger moves again, so it does not
+					# sit on top of the thing that was just placed.
+					if ghost != null:
+						ghost.visible = false
+				else:
+					_update_ghost(mb.position)
 		return
-	if event is InputEventMouseMotion:
-		_update_ghost((event as InputEventMouseMotion).position)
-	elif event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			var cell := _cell_of(_ground_point(mb.position))
-			if _cell_valid(cell):
-				_place_prop(selected_id, cell)
-				Save.add_prop(selected_id, cell)
-				hud.set_hint("Placed. Tap again for more.")
-				Sfx.play("place")
-				# Hide the ghost until the finger moves again, so it does not
-				# sit on top of the thing that was just placed.
-				if ghost != null:
-					ghost.visible = false
-			else:
-				_update_ghost(mb.position)
+	# No card chosen and Remove is off: a tap on the world uses a thing.
+	if event is InputEventMouseButton:
+		var tb := event as InputEventMouseButton
+		if tb.pressed and tb.button_index == MOUSE_BUTTON_LEFT:
+			_tap_world(tb.position)
+
+## A straight line from the camera through the finger.
+func _raycast(screen: Vector2) -> Dictionary:
+	var from := camera.project_ray_origin(screen)
+	var to := from + camera.project_ray_normal(screen) * 80.0
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.exclude = [player.get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+## The cell of the thing under the finger. A tall prop is hit on its upper
+## part, so a ground point alone would pick the wrong cell.
+func _tapped_cell(screen: Vector2) -> Vector2i:
+	var hit := _raycast(screen)
+	if not hit.is_empty():
+		var collider: Object = hit["collider"]
+		if collider.has_meta("prop_id"):
+			var root: Node = collider.get_parent()
+			for cell in prop_nodes:
+				if prop_nodes[cell] == root:
+					return cell
+	return _cell_of(_ground_point(screen))
+
+func _tap_world(screen: Vector2) -> void:
+	var hit := _raycast(screen)
+	if hit.is_empty():
+		return
+	var collider: Object = hit["collider"]
+	if collider == door_body:
+		_toggle_door()
+	elif collider.has_meta("prop_id"):
+		var id := str(collider.get_meta("prop_id"))
+		var label := str(_entry(id).get("label", id))
+		hud.set_hint("That is a %s." % label)
+		Sfx.play("tap")
+
+func _toggle_door() -> void:
+	if door_open and inside:
+		hud.set_hint("Walk out of the door.")
+		return
+	door_open = not door_open
+	door_hint_on = false
+	Sfx.play("door")
+	var tween := create_tween()
+	tween.tween_property(door_pivot, "rotation:y", deg_to_rad(95.0) if door_open else 0.0, 0.45)
+	var shape := door_body.get_child(0) as CollisionShape3D
+	if shape != null:
+		shape.set_deferred("disabled", door_open)
+	if door_open:
+		hud.set_hint("Walk in. The door is open.")
+	else:
+		hud.set_hint("Pick a thing. Tap the yard.")
 
 # --- chores --------------------------------------------------------------
 
@@ -500,6 +658,28 @@ func _process(delta: float) -> void:
 		var p := player.global_position
 		if p.z <= -20.0 and absf(p.x) <= 6.5:
 			_finish_windows()
+
+	# Cutaway: hide the roof and the front wall while the child is inside.
+	var pp := player.global_position
+	var want_inside := pp.z < -22.35 and absf(pp.x) < 5.9
+	if want_inside != inside:
+		inside = want_inside
+		house_front.visible = not inside
+		house_roof.visible = not inside
+		if inside:
+			hud.set_hint("Walk out of the door to go back to the yard.")
+		elif selected_id == "" and not deleting and not mowing and not cleaning:
+			hud.set_hint("Pick a thing. Tap the yard.")
+
+	# Hint near a shut door.
+	if not door_open and not inside and selected_id == "" and not deleting and not mowing and not cleaning:
+		var near := pp.z <= -19.0 and pp.z >= -21.75 and absf(pp.x) <= 3.0
+		if near and not door_hint_on:
+			door_hint_on = true
+			hud.set_hint("Tap the door to open it.")
+		elif not near and door_hint_on:
+			door_hint_on = false
+			hud.set_hint("Pick a thing. Tap the yard.")
 
 ## Turn the camera so the child sits in the middle of the free screen band.
 ## The top cards and the bottom bar then never cover him.

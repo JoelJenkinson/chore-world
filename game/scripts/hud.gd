@@ -11,6 +11,7 @@ signal mow_pressed
 signal windows_pressed
 signal zoom_pressed(step: float)
 signal delete_pressed
+signal turn_pressed
 
 var joystick: Control
 var _points_label: Label
@@ -31,6 +32,7 @@ var _drag_id := ""
 var _drag_dx := 0.0
 var _drag_from := 0
 var _delete_button: Button
+var _turn_button: Button
 
 const INK := Color(0.16, 0.13, 0.1)
 const CARD := Color(1.0, 0.97, 0.88, 0.95)
@@ -166,6 +168,13 @@ func build(catalogue: Array) -> void:
 	_pin(_delete_button, 1.0, 0.0, -204.0, 16.0, -24.0, 100.0)
 	add_child(_delete_button)
 
+	# Turn button, left of Remove. Shows only while a prop card is chosen.
+	_turn_button = _button("Turn", 30, CARD)
+	_turn_button.pressed.connect(func() -> void: turn_pressed.emit())
+	_pin(_turn_button, 1.0, 0.0, -392.0, 16.0, -212.0, 100.0)
+	_turn_button.visible = false
+	add_child(_turn_button)
+
 	# Thumb stick, bottom left.
 	joystick = preload("res://scripts/joystick.gd").new()
 	_pin(joystick, 0.0, 1.0, EDGE, -258.0, 258.0, -18.0)
@@ -263,6 +272,10 @@ func _paint_cards() -> void:
 func is_deleting() -> bool:
 	return _delete_button != null and _delete_button.text == "Done"
 
+func set_turn_visible(on: bool) -> void:
+	if _turn_button != null:
+		_turn_button.visible = on
+
 func set_deleting(on: bool) -> void:
 	if _delete_button == null:
 		return
@@ -270,9 +283,8 @@ func set_deleting(on: bool) -> void:
 	var bg := GOOD.lerp(CARD, 0.25) if on else CARD
 	_delete_button.add_theme_stylebox_override("normal", _style(bg))
 	_delete_button.add_theme_stylebox_override("hover", _style(bg.lightened(0.1)))
-	if on:
-		_chosen = ""
-		_paint_cards()
+	_chosen = ""
+	_paint_cards()
 
 func set_points(value: int) -> void:
 	_points_label.text = str(value)

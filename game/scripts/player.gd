@@ -111,6 +111,6 @@ func _physics_process(delta: float) -> void:
 		var want := atan2(dir.x, dir.z)
 		rotation.y = lerp_angle(rotation.y, want, TURN_SPEED * delta)
 
-	# Keep the child inside the yard.
+	# Keep the child inside the yard and the house room.
 	global_position.x = clampf(global_position.x, -21.0, 21.0)
-	global_position.z = clampf(global_position.z, -21.0, 21.0)
+	global_position.z = clampf(global_position.z, -27.3, 21.0)

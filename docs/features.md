@@ -38,8 +38,10 @@ Status marks: `[x]` done and seen on the tablet, `[ ]` not done.
 
 | # | Job | Why | Status |
 | --- | --- | --- | --- |
-| 15 | Tap a thing to see what it is, and one button that does something | "How do I interact?" answered | [ ] |
-| 16 | Open the house door and go inside (one room) | The child asks for it, and the tiles chore needs it | [ ] |
+| 15 | Tap a thing: the door opens, a prop says its name | "How do I interact?" answered | [x] |
+| 16 | Open the house door and go inside (one room, roof lifts off) | The child asks for it, and the tiles chore needs it | [x] |
+| 16a | Solid props block the child; flowers, ball, sand and pool do not | The child cannot walk through a tree | [x] |
+| 16b | Turn button: fences and other props face any way, saved with the prop | A fence can enclose the garden | [x] |
 | 17 | Chore 2: clean the dirty windows | The second chore chosen | [x] |
 | 18 | Chore 3: mop the tiles | The third chore chosen | [ ] |
 | 19 | Grass grows back over days, windows get dirty again | The world answers the child | [ ] |
