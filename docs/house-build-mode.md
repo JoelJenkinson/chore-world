@@ -105,14 +105,41 @@ Rules that came with the plans:
 
 ## 6. Build mode (steps 3–5 built, 24 December 2026)
 
-**Test status, 24 December 2026:** built and exported (APK 0.8.0, 25,961,703
+**Test status, 24 December 2026:** built and exported (APK 0.8.1, 25,982,812
 bytes). The scripts parse, the game starts headless with no error, and a headless
 script ran the real functions: enter build mode, paint cell (1,1) carpet, add and
 remove a wall, leave build mode, then start the game again and read the edit back
-from the save (carpet colour returned, both walls returned). **Not yet seen on
-the tablet:** the tablet was not connected, so there are no screenshots and no
-touch test of the Build button, the top-down view or the bar buttons. Do that
-first on the next session.
+from the save (carpet colour returned, both walls returned).
+
+The web build (Godot Web, Compatibility renderer) was tested in a real browser
+because the tablet was not connected. The full flow was run and photographed:
+
+1. Home picker (Farm).
+2. Yard in play.
+3. Build mode: top-down view, grid lines, bar.
+4. Floor: tap Stone, tap a tile — it turns grey.
+5. Floor: tap Carpet, tap another tile — it turns blue.
+6. Wall: tap Wall, tap the line between two tiles — a wall goes up.
+7. Wall: tap the same line — the wall comes down.
+8. Done — play comes back.
+9. Close and open the game, then tap Build — the stone and carpet are still
+   there.
+
+Screenshots are in `shots/` (not committed).
+
+**Not yet seen on the tablet:** the Build button, the top-down view and the bar
+buttons still have no touch test on the Samsung SM-X406B. Do that next.
+
+Bugs found in the web test and fixed before this release:
+
+- The floor showed its dirty colour in build mode, so a painted tile looked
+  like the old wood. The floor now shows its chosen kind (flat, unshaded) in
+  build mode, and the dirty look comes back when you leave.
+- The camera was tilted, so the side walls hid part of the floor. The build
+  camera is now straight down and orthographic.
+- The bar labels overlapped ("Wall" showed "Wa"). The bar now spans the width
+  and each button fills its share.
+- The zoom buttons stayed on top of the bar. They now hide in build mode.
 
 ### What is in the game now
 

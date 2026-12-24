@@ -522,6 +522,12 @@ func _material(color: Color) -> StandardMaterial3D:
 	mat.roughness = 0.9
 	return mat
 
+func _flat_material(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return mat
+
 func _ghost_material(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(color.r, color.g, color.b, 0.55)
@@ -848,6 +854,7 @@ func _on_build_pressed() -> void:
 	hud.set_build_tool(build_tool)
 	hud.set_build_kind(build_kind)
 	hud.set_hint("Tap a tile to change the floor.")
+	_show_plan_floor()
 	_fit_build_camera()
 
 func _exit_build() -> void:
@@ -859,22 +866,24 @@ func _exit_build() -> void:
 	if grid_node != null:
 		grid_node.visible = false
 	hud.set_build_mode(false)
+	_restore_floor()
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	camera.position = player.global_position + cam_offset
 	camera.look_at(player.global_position + Vector3(0, 1, 0))
 	_refresh_chores()
 	hud.set_hint("Pick a thing. Tap the yard.")
 	Sfx.play("tap")
 
-## Look straight down at the whole house.
+## Look straight down at the whole house. The view is flat (orthographic),
+## so the walls do not lean over the floor near the screen edges.
 func _fit_build_camera() -> void:
 	var view := get_viewport().get_visible_rect().size
 	var aspect := view.x / maxf(view.y, 1.0)
 	var need_w := (half_w + 1.5) * 2.0
 	var need_d := (half_d + 1.5) * 2.0
-	var need := maxf(need_d, need_w / maxf(aspect, 0.1))
-	var dist := need * 0.5 / maxf(tan(deg_to_rad(camera.fov) * 0.5), 0.05)
-	dist = clampf(dist * 1.3, 8.0, 70.0)
-	camera.position = Vector3(0.0, dist, house_z + 0.4)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = maxf(need_d, need_w / maxf(aspect, 0.1))
+	camera.position = Vector3(0.0, 30.0, house_z)
 	camera.look_at(Vector3(0.0, 0.0, house_z), Vector3(0.0, 0.0, -1.0))
 
 func _on_build_tool(tool: String) -> void:
@@ -987,12 +996,13 @@ func _rebuild_house() -> void:
 	if build_mode:
 		house_roof.visible = false
 		house_front.visible = false
+		_show_plan_floor()
 	else:
 		var pp := player.global_position
 		inside = pp.z < house_z + half_d - 0.05 and absf(pp.x) < half_w + 0.2
 		house_roof.visible = not inside
 		house_front.visible = not inside
-	_restore_floor()
+		_restore_floor()
 
 # --- chores --------------------------------------------------------------
 
@@ -1116,6 +1126,14 @@ func _paint_floor_tile(cell: Vector2i, clean: bool) -> void:
 func _restore_floor() -> void:
 	for cell in floor_tiles:
 		_paint_floor_tile(cell, Save.is_mopped(cell))
+
+## In build mode the floor shows its chosen kind, not the dirty look, so the
+## adult can see the change. The colour is flat, so the sun does not wash it out.
+func _show_plan_floor() -> void:
+	for cell in floor_tiles:
+		var tile: MeshInstance3D = floor_tiles.get(cell)
+		if tile != null:
+			tile.material_override = _flat_material(floor_clean[cell])
 
 func _clean_floor() -> void:
 	for cell in floor_tiles:

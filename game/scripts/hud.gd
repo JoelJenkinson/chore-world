@@ -43,6 +43,8 @@ var _turn_button: Button
 var _home_button: Button
 var _build_button: Button
 var _build_bar: HBoxContainer
+var _zoom_in: Button
+var _zoom_out: Button
 var _build_tools := {}
 var _build_kinds := {}
 var build_mode_on := false
@@ -254,11 +256,13 @@ func build(catalogue: Array) -> void:
 	zoom_in.pressed.connect(func() -> void: zoom_pressed.emit(-1.0))
 	_pin(zoom_in, 1.0, 1.0, -92.0, -170.0, -18.0, -96.0)
 	add_child(zoom_in)
+	_zoom_in = zoom_in
 
 	var zoom_out := _button("−", 40, CARD)
 	zoom_out.pressed.connect(func() -> void: zoom_pressed.emit(1.0))
 	_pin(zoom_out, 1.0, 1.0, -92.0, -88.0, -18.0, -14.0)
 	add_child(zoom_out)
+	_zoom_out = zoom_out
 
 ## The bar that shows only in build mode: tool, floor kind and Done.
 func _build_bar_row() -> HBoxContainer:
@@ -269,7 +273,7 @@ func _build_bar_row() -> HBoxContainer:
 	bar.anchor_bottom = 1.0
 	bar.anchor_left = 0.0
 	bar.anchor_right = 1.0
-	bar.offset_left = 280.0
+	bar.offset_left = 24.0
 	bar.offset_right = -24.0
 	bar.offset_top = -104.0
 	bar.offset_bottom = -18.0
@@ -279,6 +283,7 @@ func _build_bar_row() -> HBoxContainer:
 	for tool in ["floor", "wall"]:
 		var b := _button(tool.capitalize(), 24, CARD)
 		b.custom_minimum_size = Vector2(120, 0)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func() -> void: build_tool_pressed.emit(str(tool)))
 		bar.add_child(b)
 		_build_tools[str(tool)] = b
@@ -286,12 +291,14 @@ func _build_bar_row() -> HBoxContainer:
 	for kind in ["wood", "stone", "carpet"]:
 		var b := _button(kind.capitalize(), 24, CARD)
 		b.custom_minimum_size = Vector2(120, 0)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func() -> void: build_kind_pressed.emit(str(kind)))
 		bar.add_child(b)
 		_build_kinds[str(kind)] = b
 
 	var done := _button("Done", 28, GOOD.lerp(CARD, 0.2))
 	done.custom_minimum_size = Vector2(140, 0)
+	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	done.pressed.connect(func() -> void: build_done_pressed.emit())
 	bar.add_child(done)
 	return bar
@@ -308,6 +315,10 @@ func set_build_mode(on: bool) -> void:
 	_delete_button.visible = not on
 	_home_button.visible = not on
 	_build_button.visible = not on
+	if _zoom_in != null:
+		_zoom_in.visible = not on
+	if _zoom_out != null:
+		_zoom_out.visible = not on
 	if on:
 		_turn_button.visible = false
 	_build_bar.visible = on

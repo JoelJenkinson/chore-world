@@ -17,12 +17,12 @@ that costs points, three home layouts, and a build mode for the house.
 
 - GitHub: `https://github.com/JoelJenkinson/chore-world.git`, branch `main`.
 - Godot 4.8 stable, GDScript, **Compatibility** renderer (OpenGL ES 3.0).
-- Last commit on 24 December 2026 before this slice: `4b30ffd` (0.7.0).
+- Last commit on 24 December 2026 before this slice: `4b30ffd` (0.7.0); this handover is for slice 0.8.1.
 - The folder `game/` is the Godot project. Open **`game/project.godot`** in the
   editor, not the repo root.
 - A public download page lives in `site/` and is served at
-  `https://chore-world-download-f6oelf.freebuff.site`. It is **out of date** and
-  still serves 0.2.1. Do not publish from it unless asked.
+  `https://chore-world-download-f6oelf.freebuff.site`. It now serves 0.8.1. It is
+  a test build, not a store release. Do not publish from it unless asked.
 
 Two people push to `main`. Pull before you build, and keep the work small.
 
@@ -57,8 +57,8 @@ ls -l game/build/chore-world.apk
 The export path in `game/export_presets.cfg` is `build/chore-world.apk`, so the
 file lands in **`game/build/`**. `game/build/` is not in git.
 
-**Step 3, check the size.** Hard limit **25 MiB = 26,214,400 bytes**. The 0.8.0
-APK is 25,961,703 bytes, so there are only about 250 KB left. Any new art or
+**Step 3, check the size.** Hard limit **25 MiB = 26,214,400 bytes**. The 0.8.1
+APK is 25,982,812 bytes, so there are only about 230 KB left. Any new art or
 sound needs the size to be watched.
 
 The keystore in `export_presets.cfg` points at Joel's temp `debug.keystore`.
@@ -154,7 +154,7 @@ Two files, on purpose, so a two-device sync can never lose a spend:
 | 6 | An edited house freezes its plot | `world["house"]` holds `lawn`, `starter`, `player_bounds` too, so later `house.json` plot changes do not show in that world |
 | 7 | A grown house would move mop state | Mopped cells are saved by cell index; keep the back row fixed when rows are added |
 | 8 | 30 fps never measured | Job 14. No frame-rate test has been run on the tablet |
-| 8a | Build mode was never touched on a tablet | The tablet was disconnected on 24 Dec 2026. Logic checked headless only: enter, paint a floor, add and remove a wall, leave, reload the save. The Build button, the top-down view and the bar buttons are unseen |
+| 8a | Build mode never touched on a tablet | The tablet was disconnected on 24 Dec 2026. Logic checked headless and the Web build: enter, paint a floor, add and remove a wall, leave, reload the save. The Build button, the top-down view and the bar buttons are unseen on the tablet |
 | 9 | Sound never checked by ear | Built-in tones, no volume setting |
 | 10 | Suburb and Apartment chores not finished on the tablet | Code is the same as Farm; only part of the chores were run |
 

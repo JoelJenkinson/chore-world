@@ -6,3 +6,5 @@ game/build/
 # Export output
 *.apk
 *.aab
+shots/
+dist/
