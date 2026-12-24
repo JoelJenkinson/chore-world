@@ -8,7 +8,9 @@ const TURN_SPEED := 8.0
 
 var input_vector := Vector2.ZERO
 var mowing := false
+var mopping := false
 var _mower: Node3D
+var _mop: Node3D
 var _arms: Array[Node3D] = []
 
 func _ready() -> void:
@@ -44,6 +46,13 @@ func _ready() -> void:
 	_prop_part(_mower, _box_mesh(Vector3(0.06, 0.6, 0.06)), Color(0.3, 0.3, 0.35), Vector3(0, 0.4, -0.2))
 	_mower.visible = false
 	add_child(_mower)
+
+	_mop = Node3D.new()
+	_mop.position = Vector3(0, 0.25, 0.65)
+	_prop_part(_mop, _box_mesh(Vector3(0.08, 1.6, 0.08)), Color(0.72, 0.55, 0.35), Vector3(0, 0.6, 0))
+	_prop_part(_mop, _box_mesh(Vector3(0.55, 0.12, 0.4)), Color(0.82, 0.85, 0.9), Vector3(0, -0.25, 0))
+	_mop.visible = false
+	add_child(_mop)
 
 func _box_mesh(size: Vector3) -> Mesh:
 	var b := BoxMesh.new()
@@ -91,8 +100,16 @@ func _prop_part(parent: Node3D, mesh: Mesh, color: Color, pos: Vector3) -> MeshI
 func set_mowing(on: bool) -> void:
 	mowing = on
 	_mower.visible = on
+	_move_arms()
+
+func set_mopping(on: bool) -> void:
+	mopping = on
+	_mop.visible = on
+	_move_arms()
+
+func _move_arms() -> void:
 	for arm in _arms:
-		arm.position.z = 0.22 if on else 0.0
+		arm.position.z = 0.22 if mowing or mopping else 0.0
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():

@@ -11,11 +11,20 @@ const LAWN_CELL := 4.0
 const LAWN_SIZE := Vector2i(6, 4)
 const MOW_POINTS := 10
 const WINDOWS_POINTS := 10
+const MOP_POINTS := 10
 const FIRST_DAY_POINTS := 30
 const MOW_CHORE := "mow"
 const WINDOWS_CHORE := "windows"
+const MOP_CHORE := "mop"
 const WINDOW_DIRTY := Color(0.62, 0.55, 0.42)
 const WINDOW_CLEAN := Color(0.55, 0.78, 0.93)
+const FLOOR_LIGHT := Color(0.86, 0.79, 0.66)
+const FLOOR_DARK := Color(0.66, 0.57, 0.44)
+const FLOOR_DIRTY_LIGHT := Color(0.5, 0.42, 0.3)
+const FLOOR_DIRTY_DARK := Color(0.37, 0.3, 0.21)
+const FLOOR_COLS := 5
+const FLOOR_ROWS := 3
+const MOP_FLOOR_TILES := FLOOR_COLS * FLOOR_ROWS
 
 const CATALOGUE := [
 	{"id": "tree", "label": "Tree", "color": Color(0.24, 0.55, 0.24), "parts": [
@@ -70,6 +79,15 @@ const CATALOGUE := [
 		{"shape": "cyl", "size": Vector3(1.8, 0.4, 1.8), "pos": Vector3(0, 0.2, 0), "color": Color(0.4, 0.7, 0.9)}]},
 	{"id": "hay", "label": "Hay", "color": Color(0.9, 0.8, 0.35), "parts": [
 		{"shape": "box", "size": Vector3(1.7, 1.2, 1.2), "pos": Vector3(0, 0.6, 0), "color": Color(0.9, 0.8, 0.35)}]},
+	# One chicken, and it comes in a chicken coop. Costs points to place.
+	{"id": "chicken", "label": "Chicken", "color": Color(0.98, 0.96, 0.9), "cost": 30, "parts": [
+		{"shape": "box", "size": Vector3(1.3, 0.85, 1.1), "pos": Vector3(0, 0.43, -0.15), "color": Color(0.72, 0.5, 0.3)},
+		{"shape": "cone", "size": Vector3(0.95, 0.65, 0.95), "pos": Vector3(0, 1.15, -0.15), "color": Color(0.55, 0.3, 0.25)},
+		{"shape": "box", "size": Vector3(0.42, 0.45, 0.06), "pos": Vector3(0, 0.4, 0.42), "color": Color(0.25, 0.17, 0.12)},
+		{"shape": "sphere", "size": Vector3(0.24, 0.24, 0.24), "pos": Vector3(0, 0.28, 0.68), "color": Color(0.98, 0.96, 0.9)},
+		{"shape": "sphere", "size": Vector3(0.15, 0.15, 0.15), "pos": Vector3(0, 0.52, 0.78), "color": Color(0.98, 0.96, 0.9)},
+		{"shape": "box", "size": Vector3(0.1, 0.06, 0.1), "pos": Vector3(0, 0.5, 0.93), "color": Color(0.95, 0.65, 0.2)},
+		{"shape": "box", "size": Vector3(0.06, 0.08, 0.1), "pos": Vector3(0, 0.66, 0.76), "color": Color(0.85, 0.25, 0.22)}]},
 ]
 
 ## Which props stop the child. Flat or low things (flowers, ball, sand, pool)
@@ -93,6 +111,7 @@ const BLOCK := {
 	"sign": Vector3(1.5, 2.3, 0.4),
 	"doghouse": Vector3(2.0, 2.0, 2.0),
 	"hay": Vector3(1.7, 1.2, 1.2),
+	"chicken": Vector3(1.4, 1.6, 1.6),
 }
 
 var player: CharacterBody3D
@@ -105,7 +124,10 @@ var lawn_tiles := {}
 var lawn_tufts := {}
 var mowing := false
 var cleaning := false
+var mopping := false
 var deleting := false
+var floor_tiles := {}
+var floor_clean := {}
 var prop_nodes := {}
 var window_meshes: Array[MeshInstance3D] = []
 var house_front: Node3D
@@ -128,6 +150,7 @@ func _ready() -> void:
 	_build_hud()
 	_load_saved_props()
 	_restore_lawn()
+	_restore_floor()
 	_run_first_day()
 	_refresh_chores()
 
@@ -176,11 +199,13 @@ func _build_house() -> void:
 	add_child(house)
 	var wall := Color(0.95, 0.9, 0.78)
 
-	# Floor tiles inside: a light checker so the room reads as a room.
-	for fx in 5:
-		for fz in 3:
-			var fcol := Color(0.86, 0.79, 0.66) if (fx + fz) % 2 == 0 else Color(0.66, 0.57, 0.44)
-			_mesh_part(house, "box", Vector3(2.28, 0.06, 1.8), Vector3(-4.56 + fx * 2.28, 0.03, -1.8 + fz * 1.8), fcol)
+	# Floor tiles inside: a checker. They start dirty and turn clean when mopped.
+	for fx in FLOOR_COLS:
+		for fz in FLOOR_ROWS:
+			var fcol := FLOOR_LIGHT if (fx + fz) % 2 == 0 else FLOOR_DARK
+			var tile := _mesh_part(house, "box", Vector3(2.28, 0.06, 1.8), Vector3(-4.56 + fx * 2.28, 0.03, -1.8 + fz * 1.8), fcol)
+			floor_tiles[Vector2i(fx, fz)] = tile
+			floor_clean[Vector2i(fx, fz)] = fcol
 
 	# Back and side walls stay up all the time.
 	_solid_wall(house, Vector3(12, 3.2, 0.3), Vector3(0, 1.6, -2.85), wall)
@@ -277,6 +302,7 @@ func _build_hud() -> void:
 	hud.prop_picked.connect(_on_prop_picked)
 	hud.mow_pressed.connect(_on_mow_pressed)
 	hud.windows_pressed.connect(_on_windows_pressed)
+	hud.mop_pressed.connect(_on_mop_pressed)
 	hud.zoom_pressed.connect(_on_zoom_pressed)
 	hud.delete_pressed.connect(_on_delete_pressed)
 	hud.turn_pressed.connect(_on_turn_pressed)
@@ -410,7 +436,14 @@ func _on_prop_picked(id: String) -> void:
 	ghost = _make_prop(id, true, Color(0.3, 0.9, 0.35))
 	ghost.visible = false
 	add_child(ghost)
-	hud.set_hint("Tap the yard to place it. Use Turn to spin it.")
+	var entry := _entry(id)
+	var cost := int(entry.get("cost", 0))
+	if cost > 0 and Save.points() < cost:
+		hud.set_hint("You need %d points for a %s." % [cost, str(entry.get("label", id)).to_lower()])
+	elif cost > 0:
+		hud.set_hint("A %s costs %d points. Tap the yard." % [str(entry.get("label", id)).to_lower(), cost])
+	else:
+		hud.set_hint("Tap the yard to place it. Use Turn to spin it.")
 
 func _on_turn_pressed() -> void:
 	if selected_id == "":
@@ -444,7 +477,14 @@ func _cell_valid(cell: Vector2i) -> bool:
 	if occupied.has(cell):
 		return false
 	# Never put a prop where the child stands, or the child would be stuck.
-	return _cell_of(player.global_position) != cell
+	if _cell_of(player.global_position) == cell:
+		return false
+	return _can_afford(selected_id)
+
+## Things with a cost need enough points before the child places them.
+func _can_afford(id: String) -> bool:
+	var cost := int(_entry(id).get("cost", 0))
+	return cost <= 0 or Save.points() >= cost
 
 func _ground_point(screen: Vector2) -> Vector3:
 	var from := camera.project_ray_origin(screen)
@@ -486,8 +526,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				var cell := _cell_of(_ground_point(mb.position))
 				if _cell_valid(cell):
 					var rot_deg := rot_step * 90
+					var cost := int(_entry(selected_id).get("cost", 0))
 					_place_prop(selected_id, cell, rot_deg)
 					Save.add_prop(selected_id, cell, rot_deg)
+					if cost > 0 and Save.spend(cost, "buy a %s" % selected_id):
+						hud.set_points(Save.points())
 					hud.set_hint("Placed. Tap again for more.")
 					Sfx.play("place")
 					# Hide the ghost until the finger moves again, so it does not
@@ -496,6 +539,9 @@ func _unhandled_input(event: InputEvent) -> void:
 						ghost.visible = false
 				else:
 					_update_ghost(mb.position)
+					if not _can_afford(selected_id):
+						var entry := _entry(selected_id)
+						hud.set_hint("You need %d points for a %s." % [int(entry.get("cost", 0)), str(entry.get("label", selected_id)).to_lower()])
 		return
 	# No card chosen and Remove is off: a tap on the world uses a thing.
 	if event is InputEventMouseButton:
@@ -572,6 +618,14 @@ func _refresh_chores() -> void:
 	if cleaning:
 		hud.set_windows_busy()
 		hud.set_hint("Walk to the windows.")
+	if Save.chore_state(MOP_CHORE) == "paid":
+		_clean_floor()
+		hud.set_mop_done()
+	else:
+		hud.set_mop_ready()
+	if mopping:
+		hud.set_mopping(float(_mopped_count()) / float(MOP_FLOOR_TILES))
+		hud.set_hint("Walk on the dirty tiles to mop them." if inside else "Go inside the house. Mop the floor.")
 
 func _mown_count() -> int:
 	var count := 0
@@ -599,9 +653,26 @@ func _on_mow_pressed() -> void:
 	if Save.chore_state(MOW_CHORE) == "paid" or mowing:
 		return
 	Sfx.play("tap")
+	if mopping:
+		mopping = false
+		player.set_mopping(false)
+		hud.set_mop_ready()
 	mowing = true
 	player.set_mowing(true)
 	hud.set_hint("Walk on the grass to cut it.")
+
+func _on_mop_pressed() -> void:
+	if Save.chore_state(MOP_CHORE) == "paid" or mopping:
+		return
+	Sfx.play("tap")
+	if mowing:
+		mowing = false
+		player.set_mowing(false)
+		hud.set_mow_ready()
+	mopping = true
+	player.set_mopping(true)
+	hud.set_mopping(float(_mopped_count()) / float(MOP_FLOOR_TILES))
+	hud.set_hint("Walk on the dirty tiles to mop them." if inside else "Go inside the house. Mop the floor.")
 
 func _on_windows_pressed() -> void:
 	if Save.chore_state(WINDOWS_CHORE) == "paid" or cleaning:
@@ -624,6 +695,63 @@ func _finish_windows() -> void:
 	hud.set_points(Save.points())
 	hud.popup("+%d" % WINDOWS_POINTS)
 	hud.set_hint("The windows shine!")
+	Sfx.play("points")
+
+## The floor tile under a point. Null-free: out of range returns a cell that
+## the tile functions reject.
+func _floor_cell_at(p: Vector3) -> Vector2i:
+	var fx := int(floor((p.x + 5.7) / 2.28))
+	var fz := int(floor((p.z + 27.7) / 1.8))
+	return Vector2i(fx, fz)
+
+func _floor_cell_valid(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.x < FLOOR_COLS and cell.y >= 0 and cell.y < FLOOR_ROWS
+
+func _paint_floor_tile(cell: Vector2i, clean: bool) -> void:
+	var tile: MeshInstance3D = floor_tiles.get(cell)
+	if tile == null:
+		return
+	var col: Color = floor_clean[cell]
+	if not clean:
+		col = FLOOR_DIRTY_LIGHT if (cell.x + cell.y) % 2 == 0 else FLOOR_DIRTY_DARK
+	tile.material_override = _material(col)
+
+func _restore_floor() -> void:
+	for cell in floor_tiles:
+		_paint_floor_tile(cell, Save.is_mopped(cell))
+
+func _clean_floor() -> void:
+	for cell in floor_tiles:
+		_paint_floor_tile(cell, true)
+
+func _mopped_count() -> int:
+	var count := 0
+	for fx in FLOOR_COLS:
+		for fz in FLOOR_ROWS:
+			if Save.is_mopped(Vector2i(fx, fz)):
+				count += 1
+	return count
+
+func _mop_cell(cell: Vector2i) -> bool:
+	if not _floor_cell_valid(cell):
+		return false
+	if Save.is_mopped(cell):
+		return false
+	Save.set_mopped(cell)
+	_paint_floor_tile(cell, true)
+	hud.set_mopping(float(_mopped_count()) / float(MOP_FLOOR_TILES))
+	return true
+
+func _finish_mop() -> void:
+	mopping = false
+	player.set_mopping(false)
+	Save.set_chore_state(MOP_CHORE, "paid")
+	Save.earn(MOP_POINTS, "mop the floor")
+	_clean_floor()
+	hud.set_points(Save.points())
+	hud.set_mop_done()
+	hud.popup("+%d" % MOP_POINTS)
+	hud.set_hint("The floor is clean!")
 	Sfx.play("points")
 
 func _on_zoom_pressed(step: float) -> void:
@@ -659,6 +787,19 @@ func _process(delta: float) -> void:
 		if p.z <= -20.0 and absf(p.x) <= 6.5:
 			_finish_windows()
 
+	# Only mop when the child is inside the room, so a tile cannot be mopped
+	# through the shut door from outside.
+	if mopping and inside:
+		var fc := _floor_cell_at(player.global_position)
+		# The mop spreads a little: the tile under the child and its neighbours.
+		var mopped_now := false
+		for step in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			mopped_now = _mop_cell(fc + step) or mopped_now
+		if mopped_now:
+			Sfx.play("mop")
+		if _mopped_count() >= MOP_FLOOR_TILES:
+			_finish_mop()
+
 	# Cutaway: hide the roof and the front wall while the child is inside.
 	var pp := player.global_position
 	var want_inside := pp.z < -22.35 and absf(pp.x) < 5.9
@@ -667,12 +808,15 @@ func _process(delta: float) -> void:
 		house_front.visible = not inside
 		house_roof.visible = not inside
 		if inside:
-			hud.set_hint("Walk out of the door to go back to the yard.")
-		elif selected_id == "" and not deleting and not mowing and not cleaning:
+			if mopping:
+				hud.set_hint("Walk on the dirty tiles to mop them.")
+			else:
+				hud.set_hint("Walk out of the door to go back to the yard.")
+		elif selected_id == "" and not deleting and not mowing and not cleaning and not mopping:
 			hud.set_hint("Pick a thing. Tap the yard.")
 
 	# Hint near a shut door.
-	if not door_open and not inside and selected_id == "" and not deleting and not mowing and not cleaning:
+	if not door_open and not inside and selected_id == "" and not deleting and not mowing and not cleaning and not mopping:
 		var near := pp.z <= -19.0 and pp.z >= -21.75 and absf(pp.x) <= 3.0
 		if near and not door_hint_on:
 			door_hint_on = true

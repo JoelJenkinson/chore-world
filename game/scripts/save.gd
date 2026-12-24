@@ -9,7 +9,7 @@ extends Node
 
 const WORLD_PATH := "user://world.json"
 const WALLET_PATH := "user://wallet.json"
-const VERSION := 2
+const VERSION := 3
 
 var world: Dictionary = {}
 var wallet: Dictionary = {}
@@ -26,6 +26,8 @@ func load_all() -> void:
 		world["chores"] = []
 	if not world.has("lawn"):
 		world["lawn"] = []
+	if not world.has("mopped"):
+		world["mopped"] = []
 	if not world.has("first_day"):
 		world["first_day"] = false
 	if not wallet.has("log"):
@@ -40,6 +42,7 @@ func _new_world() -> Dictionary:
 		"props": [],
 		"chores": [],
 		"lawn": [],
+		"mopped": [],
 		"first_day": false,
 	}
 
@@ -133,4 +136,14 @@ func set_mown(cell: Vector2i) -> void:
 	if world["lawn"].has(key):
 		return
 	world["lawn"].append(key)
+	save_all()
+
+func is_mopped(cell: Vector2i) -> bool:
+	return world["mopped"].has("%d,%d" % [cell.x, cell.y])
+
+func set_mopped(cell: Vector2i) -> void:
+	var key := "%d,%d" % [cell.x, cell.y]
+	if world["mopped"].has(key):
+		return
+	world["mopped"].append(key)
 	save_all()

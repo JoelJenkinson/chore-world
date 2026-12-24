@@ -23,6 +23,7 @@ func _ready() -> void:
 	_streams["points"] = _make([[660.0, 0.08], [830.0, 0.08], [1100.0, 0.18]])
 	_streams["done"] = _make([[520.0, 0.08], [660.0, 0.08], [780.0, 0.2]])
 	_streams["door"] = _make([[300.0, 0.08], [210.0, 0.14]])
+	_streams["mop"] = _make([[330.0, 0.05], [260.0, 0.07]])
 
 func play(sound: String) -> void:
 	var stream: AudioStream = _streams.get(sound)

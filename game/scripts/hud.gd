@@ -9,6 +9,7 @@ extends Control
 signal prop_picked(id: String)
 signal mow_pressed
 signal windows_pressed
+signal mop_pressed
 signal zoom_pressed(step: float)
 signal delete_pressed
 signal turn_pressed
@@ -18,13 +19,14 @@ var _points_label: Label
 var _coin: ColorRect
 var _chore_mow: Button
 var _chore_win: Button
+var _chore_mop: Button
 var _hint_bg: Panel
 var _progress_bg: ColorRect
 var _progress_fill: ColorRect
 var _hint: Label
 var _popup: Label
 var _palette: HBoxContainer
-var _progress_width := 444.0
+var _progress_width := 586.0
 var _scroll: ScrollContainer
 var _cards := {}
 var _chosen := ""
@@ -112,22 +114,28 @@ func build(catalogue: Array) -> void:
 	_points_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.add_child(_points_label)
 
-	# Chore cards, top centre: mow first, windows second.
-	_chore_mow = _button("Mow the lawn", 26, AMBER)
+	# Chore cards, top row: mow, windows, mop. Pinned from the left so the
+	# row fits between the points card and the Turn button.
+	_chore_mow = _button("Mow the lawn", 22, AMBER)
 	_chore_mow.pressed.connect(func() -> void: mow_pressed.emit())
-	_pin(_chore_mow, 0.5, 0.0, -226.0, 16.0, -8.0, 92.0)
+	_pin(_chore_mow, 0.0, 0.0, 294.0, 16.0, 484.0, 92.0)
 	add_child(_chore_mow)
 
-	_chore_win = _button("Windows", 26, AMBER)
+	_chore_win = _button("Windows", 22, AMBER)
 	_chore_win.pressed.connect(func() -> void: windows_pressed.emit())
-	_pin(_chore_win, 0.5, 0.0, 8.0, 16.0, 226.0, 92.0)
+	_pin(_chore_win, 0.0, 0.0, 492.0, 16.0, 682.0, 92.0)
 	add_child(_chore_win)
+
+	_chore_mop = _button("Mop the floor", 22, AMBER)
+	_chore_mop.pressed.connect(func() -> void: mop_pressed.emit())
+	_pin(_chore_mop, 0.0, 0.0, 690.0, 16.0, 880.0, 92.0)
+	add_child(_chore_mop)
 
 	_progress_bg = ColorRect.new()
 	_progress_bg.color = Color(1, 1, 1, 0.35)
 	_progress_bg.visible = false
 	_progress_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pin(_progress_bg, 0.5, 0.0, -226.0, 98.0, 226.0, 118.0)
+	_pin(_progress_bg, 0.0, 0.0, 294.0, 98.0, 880.0, 118.0)
 	add_child(_progress_bg)
 
 	_progress_fill = ColorRect.new()
@@ -198,7 +206,11 @@ func build(catalogue: Array) -> void:
 
 	for item in catalogue:
 		var id := str(item.get("id", ""))
-		var b := _button(str(item.get("label", id)), 20, Color(0.97, 0.94, 0.84))
+		var label_text := str(item.get("label", id))
+		var cost := int(item.get("cost", 0))
+		if cost > 0:
+			label_text += " %d" % cost
+		var b := _button(label_text, 20, Color(0.97, 0.94, 0.84))
 		b.custom_minimum_size = Vector2(112, 130)
 		# A short tap picks the thing. A sideways drag moves the row.
 		b.button_down.connect(_on_card_down.bind(id))
@@ -299,11 +311,14 @@ func set_mow_ready() -> void:
 	_chore_mow.add_theme_stylebox_override("normal", _style(AMBER))
 	_progress_bg.visible = false
 
+func _set_progress(ratio: float) -> void:
+	_progress_bg.visible = true
+	_progress_fill.size.x = _progress_width * clampf(ratio, 0.0, 1.0)
+
 func set_mowing(ratio: float) -> void:
 	_chore_mow.disabled = true
 	_chore_mow.text = "Mow the lawn"
-	_progress_bg.visible = true
-	_progress_fill.size.x = _progress_width * clampf(ratio, 0.0, 1.0)
+	_set_progress(ratio)
 
 func set_mow_done() -> void:
 	_chore_mow.disabled = true
@@ -326,6 +341,24 @@ func set_windows_done() -> void:
 	_chore_win.text = "Well done!"
 	_chore_win.add_theme_stylebox_override("normal", _style(GOOD.lerp(CARD, 0.35)))
 	_chore_win.add_theme_stylebox_override("disabled", _style(GOOD.lerp(CARD, 0.35)))
+
+func set_mop_ready() -> void:
+	_chore_mop.disabled = false
+	_chore_mop.text = "Mop the floor"
+	_chore_mop.add_theme_stylebox_override("normal", _style(AMBER))
+	_progress_bg.visible = false
+
+func set_mopping(ratio: float) -> void:
+	_chore_mop.disabled = true
+	_chore_mop.text = "Mop the floor"
+	_set_progress(ratio)
+
+func set_mop_done() -> void:
+	_chore_mop.disabled = true
+	_chore_mop.text = "Well done!"
+	_chore_mop.add_theme_stylebox_override("normal", _style(GOOD.lerp(CARD, 0.35)))
+	_chore_mop.add_theme_stylebox_override("disabled", _style(GOOD.lerp(CARD, 0.35)))
+	_progress_bg.visible = false
 
 func popup(text: String) -> void:
 	_popup.text = text

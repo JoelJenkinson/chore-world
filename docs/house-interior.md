@@ -79,5 +79,5 @@ Every placed prop can be tapped. Tapping a prop says its name.
 | 4 | Block boxes per prop kind; no placing under the child | [x] |
 | 5 | Turn button, turn the ghost, save and load `rot` | [x] |
 | 6 | Hint near the door and on entering and leaving | [x] |
-| 7 | Mop the tiles inside (next; uses this room) | later |
+| 7 | Mop the tiles inside: tap "Mop the floor", walk on the dirty tiles, +10 points | [x] |
 | 8 | Rooms and furniture inside (Phase 2) | later |

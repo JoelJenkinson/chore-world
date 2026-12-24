@@ -43,7 +43,8 @@ Status marks: `[x]` done and seen on the tablet, `[ ]` not done.
 | 16a | Solid props block the child; flowers, ball, sand and pool do not | The child cannot walk through a tree | [x] |
 | 16b | Turn button: fences and other props face any way, saved with the prop | A fence can enclose the garden | [x] |
 | 17 | Chore 2: clean the dirty windows | The second chore chosen | [x] |
-| 18 | Chore 3: mop the tiles | The third chore chosen | [ ] |
+| 18 | Chore 3: mop the tiles | The third chore chosen | [x] |
+| 18a | Buy a chicken for 30 points; it comes in a chicken coop | Points buy a pet | [x] |
 | 19 | Grass grows back over days, windows get dirty again | The world answers the child | [ ] |
 | 20 | Shop with padlocks, points prices, "Spend 30 points?" | Points must have a use | [ ] |
 | 21 | Free starter clothes: 3 tops, 3 bottoms, 3 hair styles | The child owns something at once | [ ] |
