@@ -30,7 +30,7 @@ Status marks: `[x]` done and seen on the tablet, `[ ]` not done.
 | 9 | Second tap on the chosen card stops placing | The child must be able to stop | [x] |
 | 10 | Drag the item row with a finger to move it | The thin bar is too small for a finger | [x] |
 | 11 | Hint text tells the child what to do next, in one short line | No reading beyond a few words | [x] |
-| 12 | Sound: tap, place, remove, mow, points | Sound is half of "this feels alive" | [ ] |
+| 12 | Sound: tap, place, remove, mow, points | Sound is half of "this feels alive" | [x] |
 | 13 | One save per world, auto-save on every change | Nothing is lost | [x] |
 | 14 | Runs at 30 fps on the tablet | Frame rate is a feature | [ ] |
 
@@ -40,7 +40,7 @@ Status marks: `[x]` done and seen on the tablet, `[ ]` not done.
 | --- | --- | --- | --- |
 | 15 | Tap a thing to see what it is, and one button that does something | "How do I interact?" answered | [ ] |
 | 16 | Open the house door and go inside (one room) | The child asks for it, and the tiles chore needs it | [ ] |
-| 17 | Chore 2: clean the dirty windows | The second chore chosen | [ ] |
+| 17 | Chore 2: clean the dirty windows | The second chore chosen | [x] |
 | 18 | Chore 3: mop the tiles | The third chore chosen | [ ] |
 | 19 | Grass grows back over days, windows get dirty again | The world answers the child | [ ] |
 | 20 | Shop with padlocks, points prices, "Spend 30 points?" | Points must have a use | [ ] |

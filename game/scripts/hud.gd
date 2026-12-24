@@ -8,19 +8,22 @@ extends Control
 
 signal prop_picked(id: String)
 signal mow_pressed
+signal windows_pressed
 signal zoom_pressed(step: float)
 signal delete_pressed
 
 var joystick: Control
 var _points_label: Label
 var _coin: ColorRect
-var _chore_button: Button
+var _chore_mow: Button
+var _chore_win: Button
+var _hint_bg: Panel
 var _progress_bg: ColorRect
 var _progress_fill: ColorRect
 var _hint: Label
 var _popup: Label
 var _palette: HBoxContainer
-var _progress_width := 300.0
+var _progress_width := 444.0
 var _scroll: ScrollContainer
 var _cards := {}
 var _chosen := ""
@@ -107,17 +110,22 @@ func build(catalogue: Array) -> void:
 	_points_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.add_child(_points_label)
 
-	# Chore card, top centre.
-	_chore_button = _button("Mow the lawn", 34, AMBER)
-	_chore_button.pressed.connect(func() -> void: mow_pressed.emit())
-	_pin(_chore_button, 0.5, 0.0, -150.0, 16.0, 150.0, 92.0)
-	add_child(_chore_button)
+	# Chore cards, top centre: mow first, windows second.
+	_chore_mow = _button("Mow the lawn", 26, AMBER)
+	_chore_mow.pressed.connect(func() -> void: mow_pressed.emit())
+	_pin(_chore_mow, 0.5, 0.0, -226.0, 16.0, -8.0, 92.0)
+	add_child(_chore_mow)
+
+	_chore_win = _button("Windows", 26, AMBER)
+	_chore_win.pressed.connect(func() -> void: windows_pressed.emit())
+	_pin(_chore_win, 0.5, 0.0, 8.0, 16.0, 226.0, 92.0)
+	add_child(_chore_win)
 
 	_progress_bg = ColorRect.new()
 	_progress_bg.color = Color(1, 1, 1, 0.35)
 	_progress_bg.visible = false
 	_progress_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pin(_progress_bg, 0.5, 0.0, -150.0, 98.0, 150.0, 118.0)
+	_pin(_progress_bg, 0.5, 0.0, -226.0, 98.0, 226.0, 118.0)
 	add_child(_progress_bg)
 
 	_progress_fill = ColorRect.new()
@@ -127,11 +135,20 @@ func build(catalogue: Array) -> void:
 	_progress_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_progress_bg.add_child(_progress_fill)
 
-	# Hint line, just under the card.
+	# Hint line, just under the cards, on its own solid card so it reads on
+	# the sky, the grass and the sand alike.
+	_hint_bg = Panel.new()
+	_hint_bg.add_theme_stylebox_override("panel", _style(CARD, 20))
+	_hint_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_bg.visible = false
+	_pin(_hint_bg, 0.5, 0.0, -285.0, 122.0, 285.0, 170.0)
+	add_child(_hint_bg)
+
 	_hint = _label("", 26)
+	_hint.add_theme_constant_override("outline_size", 0)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_pin(_hint, 0.5, 0.0, -260.0, 124.0, 260.0, 166.0)
+	_pin(_hint, 0.5, 0.0, -285.0, 122.0, 285.0, 170.0)
 	add_child(_hint)
 
 	# Popup, centre of the screen ("+10").
@@ -262,26 +279,41 @@ func set_points(value: int) -> void:
 
 func set_hint(text: String) -> void:
 	_hint.text = text
+	_hint_bg.visible = text != ""
 
 func set_mow_ready() -> void:
-	_chore_button.disabled = false
-	_chore_button.text = "Mow the lawn"
-	_chore_button.add_theme_stylebox_override("normal", _style(AMBER))
+	_chore_mow.disabled = false
+	_chore_mow.text = "Mow the lawn"
+	_chore_mow.add_theme_stylebox_override("normal", _style(AMBER))
 	_progress_bg.visible = false
 
 func set_mowing(ratio: float) -> void:
-	_chore_button.disabled = true
-	_chore_button.text = "Mow the lawn"
+	_chore_mow.disabled = true
+	_chore_mow.text = "Mow the lawn"
 	_progress_bg.visible = true
 	_progress_fill.size.x = _progress_width * clampf(ratio, 0.0, 1.0)
 
 func set_mow_done() -> void:
-	_chore_button.disabled = true
-	_chore_button.text = "Well done!"
-	_chore_button.add_theme_stylebox_override("normal", _style(GOOD.lerp(CARD, 0.35)))
-	_chore_button.add_theme_stylebox_override("disabled", _style(GOOD.lerp(CARD, 0.35)))
+	_chore_mow.disabled = true
+	_chore_mow.text = "Well done!"
+	_chore_mow.add_theme_stylebox_override("normal", _style(GOOD.lerp(CARD, 0.35)))
+	_chore_mow.add_theme_stylebox_override("disabled", _style(GOOD.lerp(CARD, 0.35)))
 	_progress_bg.visible = false
-	set_hint("")
+
+func set_windows_ready() -> void:
+	_chore_win.disabled = false
+	_chore_win.text = "Windows"
+	_chore_win.add_theme_stylebox_override("normal", _style(AMBER))
+
+func set_windows_busy() -> void:
+	_chore_win.disabled = true
+	_chore_win.add_theme_stylebox_override("disabled", _style(AMBER.lerp(CARD, 0.45)))
+
+func set_windows_done() -> void:
+	_chore_win.disabled = true
+	_chore_win.text = "Well done!"
+	_chore_win.add_theme_stylebox_override("normal", _style(GOOD.lerp(CARD, 0.35)))
+	_chore_win.add_theme_stylebox_override("disabled", _style(GOOD.lerp(CARD, 0.35)))
 
 func popup(text: String) -> void:
 	_popup.text = text

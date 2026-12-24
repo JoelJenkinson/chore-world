@@ -10,8 +10,12 @@ const LAWN_ORIGIN := Vector2(-12.0, -8.0)
 const LAWN_CELL := 4.0
 const LAWN_SIZE := Vector2i(6, 4)
 const MOW_POINTS := 10
+const WINDOWS_POINTS := 10
 const FIRST_DAY_POINTS := 30
 const MOW_CHORE := "mow"
+const WINDOWS_CHORE := "windows"
+const WINDOW_DIRTY := Color(0.62, 0.55, 0.42)
+const WINDOW_CLEAN := Color(0.55, 0.78, 0.93)
 
 const CATALOGUE := [
 	{"id": "tree", "label": "Tree", "color": Color(0.24, 0.55, 0.24), "parts": [
@@ -77,8 +81,10 @@ var occupied := {}
 var lawn_tiles := {}
 var lawn_tufts := {}
 var mowing := false
+var cleaning := false
 var deleting := false
 var prop_nodes := {}
+var window_meshes: Array[MeshInstance3D] = []
 var cam_offset := Vector3(0.0, 6.7, 21.0)
 
 func _ready() -> void:
@@ -92,7 +98,7 @@ func _ready() -> void:
 	_load_saved_props()
 	_restore_lawn()
 	_run_first_day()
-	_refresh_chore()
+	_refresh_chores()
 
 # --- scene ---------------------------------------------------------------
 
@@ -140,7 +146,9 @@ func _build_house() -> void:
 	_mesh_part(house, "box", Vector3(12, 3.5, 6), Vector3(0, 1.75, 0), Color(0.95, 0.9, 0.78))
 	_mesh_part(house, "box", Vector3(13, 0.6, 7), Vector3(0, 3.7, 0), Color(0.6, 0.3, 0.28))
 	_mesh_part(house, "box", Vector3(1.6, 2.2, 0.2), Vector3(0, 1.1, 3.05), Color(0.45, 0.3, 0.2))
-	_mesh_part(house, "box", Vector3(1.6, 1.0, 0.1), Vector3(-3, 2.2, 3.05), Color(0.55, 0.75, 0.9))
+	for wx in [-4.2, 4.2]:
+		var win := _mesh_part(house, "box", Vector3(1.8, 1.2, 0.1), Vector3(wx, 2.2, 3.05), WINDOW_DIRTY)
+		window_meshes.append(win)
 
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -197,6 +205,7 @@ func _build_hud() -> void:
 	hud.build(CATALOGUE)
 	hud.prop_picked.connect(_on_prop_picked)
 	hud.mow_pressed.connect(_on_mow_pressed)
+	hud.windows_pressed.connect(_on_windows_pressed)
 	hud.zoom_pressed.connect(_on_zoom_pressed)
 	hud.delete_pressed.connect(_on_delete_pressed)
 	hud.set_points(Save.points())
@@ -298,6 +307,7 @@ func _load_saved_props() -> void:
 			_place_prop(id, cell)
 
 func _on_prop_picked(id: String) -> void:
+	Sfx.play("tap")
 	if id != "" and deleting:
 		deleting = false
 		hud.set_deleting(false)
@@ -314,6 +324,7 @@ func _on_prop_picked(id: String) -> void:
 	hud.set_hint("Tap the yard to place it.")
 
 func _on_delete_pressed() -> void:
+	Sfx.play("tap")
 	deleting = not deleting
 	if deleting:
 		selected_id = ""
@@ -362,6 +373,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var dcell := _cell_of(_ground_point(db.position))
 				if prop_nodes.has(dcell):
 					_remove_prop(dcell)
+					Sfx.play("remove")
 					hud.set_hint("Removed. Tap Done when you finish.")
 		return
 	if selected_id == "":
@@ -372,23 +384,36 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			var cell := _cell_of(_ground_point(mb.position))
-			_update_ghost(mb.position)
 			if _cell_valid(cell):
 				_place_prop(selected_id, cell)
 				Save.add_prop(selected_id, cell)
 				hud.set_hint("Placed. Tap again for more.")
+				Sfx.play("place")
+				# Hide the ghost until the finger moves again, so it does not
+				# sit on top of the thing that was just placed.
+				if ghost != null:
+					ghost.visible = false
+			else:
+				_update_ghost(mb.position)
 
 # --- chores --------------------------------------------------------------
 
-func _refresh_chore() -> void:
-	var state := Save.chore_state(MOW_CHORE)
-	if state == "paid":
+func _refresh_chores() -> void:
+	if Save.chore_state(MOW_CHORE) == "paid":
 		hud.set_mow_done()
 	else:
 		hud.set_mow_ready()
 	if mowing:
 		hud.set_mowing(float(_mown_count()) / 24.0)
 		hud.set_hint("Walk on the grass to cut it.")
+	if Save.chore_state(WINDOWS_CHORE) == "paid":
+		_clean_windows()
+		hud.set_windows_done()
+	else:
+		hud.set_windows_ready()
+	if cleaning:
+		hud.set_windows_busy()
+		hud.set_hint("Walk to the windows.")
 
 func _mown_count() -> int:
 	var count := 0
@@ -415,9 +440,33 @@ func _cut_tile(cell: Vector2i) -> void:
 func _on_mow_pressed() -> void:
 	if Save.chore_state(MOW_CHORE) == "paid" or mowing:
 		return
+	Sfx.play("tap")
 	mowing = true
 	player.set_mowing(true)
 	hud.set_hint("Walk on the grass to cut it.")
+
+func _on_windows_pressed() -> void:
+	if Save.chore_state(WINDOWS_CHORE) == "paid" or cleaning:
+		return
+	Sfx.play("tap")
+	cleaning = true
+	hud.set_windows_busy()
+	hud.set_hint("Walk to the windows.")
+
+func _clean_windows() -> void:
+	for win in window_meshes:
+		win.material_override = _material(WINDOW_CLEAN)
+
+func _finish_windows() -> void:
+	cleaning = false
+	Save.set_chore_state(WINDOWS_CHORE, "paid")
+	Save.earn(WINDOWS_POINTS, "clean the windows")
+	_clean_windows()
+	hud.set_windows_done()
+	hud.set_points(Save.points())
+	hud.popup("+%d" % WINDOWS_POINTS)
+	hud.set_hint("The windows shine!")
+	Sfx.play("points")
 
 func _on_zoom_pressed(step: float) -> void:
 	cam_offset *= 1.0 + (0.12 * step)
@@ -439,10 +488,18 @@ func _process(delta: float) -> void:
 		var cx := int(floor((p.x - LAWN_ORIGIN.x) / LAWN_CELL))
 		var cz := int(floor((p.z - LAWN_ORIGIN.y) / LAWN_CELL))
 		# The mower cuts wide: the tile under the child and its four neighbours.
+		var cut := false
 		for step in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			_mow_cell(Vector2i(cx, cz) + step)
+			cut = _mow_cell(Vector2i(cx, cz) + step) or cut
+		if cut:
+			Sfx.play("cut")
 		if _mown_count() >= 24:
 			_finish_mow()
+
+	if cleaning:
+		var p := player.global_position
+		if p.z <= -20.0 and absf(p.x) <= 6.5:
+			_finish_windows()
 
 ## Turn the camera so the child sits in the middle of the free screen band.
 ## The top cards and the bottom bar then never cover him.
@@ -466,14 +523,15 @@ func _aim_camera() -> void:
 			break
 		aim_y = clampf(aim_y - off / px_per_m, -8.0, 4.0)
 
-func _mow_cell(cell: Vector2i) -> void:
+func _mow_cell(cell: Vector2i) -> bool:
 	if cell.x < 0 or cell.x >= LAWN_SIZE.x or cell.y < 0 or cell.y >= LAWN_SIZE.y:
-		return
+		return false
 	if Save.is_mown(cell):
-		return
+		return false
 	Save.set_mown(cell)
 	_cut_tile(cell)
 	hud.set_mowing(float(_mown_count()) / 24.0)
+	return true
 
 func _finish_mow() -> void:
 	mowing = false
@@ -483,6 +541,8 @@ func _finish_mow() -> void:
 	hud.set_points(Save.points())
 	hud.set_mow_done()
 	hud.popup("+%d" % MOW_POINTS)
+	hud.set_hint("The lawn is done!")
+	Sfx.play("points")
 
 # --- first day -----------------------------------------------------------
 
