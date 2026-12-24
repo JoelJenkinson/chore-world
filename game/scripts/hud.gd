@@ -14,6 +14,10 @@ signal zoom_pressed(step: float)
 signal delete_pressed
 signal turn_pressed
 signal home_pressed
+signal build_pressed
+signal build_done_pressed
+signal build_tool_pressed(tool: String)
+signal build_kind_pressed(kind: String)
 
 var joystick: Control
 var _points_label: Label
@@ -37,6 +41,11 @@ var _drag_from := 0
 var _delete_button: Button
 var _turn_button: Button
 var _home_button: Button
+var _build_button: Button
+var _build_bar: HBoxContainer
+var _build_tools := {}
+var _build_kinds := {}
+var build_mode_on := false
 
 const INK := Color(0.16, 0.13, 0.1)
 const CARD := Color(1.0, 0.97, 0.88, 0.95)
@@ -191,6 +200,14 @@ func build(catalogue: Array) -> void:
 	_pin(_home_button, 1.0, 0.0, -204.0, 112.0, -24.0, 164.0)
 	add_child(_home_button)
 
+	# Build button: the adult changes the floor and the walls. Under Home.
+	_build_button = _button("Build", 22, CARD)
+	_build_button.pressed.connect(func() -> void: build_pressed.emit())
+	_pin(_build_button, 1.0, 0.0, -204.0, 176.0, -24.0, 228.0)
+	add_child(_build_button)
+
+	_build_bar = _build_bar_row()
+
 	# Thumb stick, bottom left.
 	joystick = preload("res://scripts/joystick.gd").new()
 	_pin(joystick, 0.0, 1.0, EDGE, -258.0, 258.0, -18.0)
@@ -242,6 +259,81 @@ func build(catalogue: Array) -> void:
 	zoom_out.pressed.connect(func() -> void: zoom_pressed.emit(1.0))
 	_pin(zoom_out, 1.0, 1.0, -92.0, -88.0, -18.0, -14.0)
 	add_child(zoom_out)
+
+## The bar that shows only in build mode: tool, floor kind and Done.
+func _build_bar_row() -> HBoxContainer:
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 10)
+	bar.visible = false
+	bar.anchor_top = 1.0
+	bar.anchor_bottom = 1.0
+	bar.anchor_left = 0.0
+	bar.anchor_right = 1.0
+	bar.offset_left = 280.0
+	bar.offset_right = -24.0
+	bar.offset_top = -104.0
+	bar.offset_bottom = -18.0
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(bar)
+
+	for tool in ["floor", "wall"]:
+		var b := _button(tool.capitalize(), 24, CARD)
+		b.custom_minimum_size = Vector2(120, 0)
+		b.pressed.connect(func() -> void: build_tool_pressed.emit(str(tool)))
+		bar.add_child(b)
+		_build_tools[str(tool)] = b
+
+	for kind in ["wood", "stone", "carpet"]:
+		var b := _button(kind.capitalize(), 24, CARD)
+		b.custom_minimum_size = Vector2(120, 0)
+		b.pressed.connect(func() -> void: build_kind_pressed.emit(str(kind)))
+		bar.add_child(b)
+		_build_kinds[str(kind)] = b
+
+	var done := _button("Done", 28, GOOD.lerp(CARD, 0.2))
+	done.custom_minimum_size = Vector2(140, 0)
+	done.pressed.connect(func() -> void: build_done_pressed.emit())
+	bar.add_child(done)
+	return bar
+
+## Hide the play controls and show the build bar, or the other way round.
+func set_build_mode(on: bool) -> void:
+	build_mode_on = on
+	_chore_mow.visible = not on
+	_chore_win.visible = not on
+	_chore_mop.visible = not on
+	_progress_bg.visible = false
+	_scroll.visible = not on
+	joystick.visible = not on
+	_delete_button.visible = not on
+	_home_button.visible = not on
+	_build_button.visible = not on
+	if on:
+		_turn_button.visible = false
+	_build_bar.visible = on
+
+## One tool is bright, the other one is plain.
+func set_build_tool(tool: String) -> void:
+	for key in _build_tools:
+		var b: Button = _build_tools[key]
+		var bg := AMBER if str(key) == tool else CARD
+		b.add_theme_stylebox_override("normal", _style(bg))
+		b.add_theme_stylebox_override("hover", _style(bg))
+
+## The chosen floor kind is bright. The kinds also show their colour when a
+## floor tool is on.
+func set_build_kind(kind: String) -> void:
+	var colours := {
+		"wood": Color(0.86, 0.79, 0.66),
+		"stone": Color(0.84, 0.84, 0.82),
+		"carpet": Color(0.62, 0.72, 0.86),
+	}
+	for key in _build_kinds:
+		var b: Button = _build_kinds[key]
+		var plain: Color = colours.get(str(key), CARD)
+		var bg := AMBER if str(key) == kind else plain
+		b.add_theme_stylebox_override("normal", _style(bg))
+		b.add_theme_stylebox_override("hover", _style(bg.lightened(0.1)))
 
 ## The empty screen band between the top cards and the bottom bar, in pixels.
 ## The camera keeps the child inside this band, so the UI never hides him.

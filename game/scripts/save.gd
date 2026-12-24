@@ -9,7 +9,7 @@ extends Node
 
 const WORLD_PATH := "user://world.json"
 const WALLET_PATH := "user://wallet.json"
-const VERSION := 4
+const VERSION := 5
 
 var world: Dictionary = {}
 var wallet: Dictionary = {}
@@ -32,6 +32,8 @@ func load_all() -> void:
 		world["first_day"] = false
 	if not world.has("layout"):
 		world["layout"] = ""
+	if not world.has("house"):
+		world["house"] = {}
 	if not wallet.has("log"):
 		wallet["log"] = []
 	if not wallet.has("next_id"):
@@ -47,6 +49,7 @@ func _new_world() -> Dictionary:
 		"mopped": [],
 		"first_day": false,
 		"layout": "",
+		"house": {},
 	}
 
 func _read(path: String, fallback: Dictionary) -> Dictionary:
@@ -152,6 +155,16 @@ func set_mopped(cell: Vector2i) -> void:
 	save_all()
 
 # --- the home layout --------------------------------------------------------
+
+## The house as the adult edited it in build mode. Empty until a change is made;
+## the game then uses the layout from data/house.json for the rest.
+func house_plan() -> Dictionary:
+	var h: Variant = world.get("house", {})
+	return h if typeof(h) == TYPE_DICTIONARY else {}
+
+func set_house_plan(d: Dictionary) -> void:
+	world["house"] = d.duplicate(true)
+	save_all()
 
 func layout() -> String:
 	return str(world.get("layout", ""))

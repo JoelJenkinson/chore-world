@@ -11,7 +11,8 @@ Rules for this list:
 - Order is priority. We do not start a row lower down while one above it is open.
 - Every row ends with a new APK installed on the tablet and a look at it.
 
-Status marks: `[x]` done and seen on the tablet, `[ ]` not done.
+Status marks: `[x]` done and seen on the tablet, `[~]` built and checked
+headless only (not yet seen on the tablet), `[ ]` not done.
 
 ---
 
@@ -46,6 +47,12 @@ Status marks: `[x]` done and seen on the tablet, `[ ]` not done.
 | 18 | Chore 3: mop the tiles | The third chore chosen | [x] |
 | 18a | Buy a chicken for 30 points; it comes in a chicken coop | Points buy a pet | [x] |
 | 18b | Pick your home at the start: Farm, Suburb House, Apartment (roof garden); the house is built from `data/house.json` | Three homes, one plan file, same chores | [x] |
+| 18c | Build mode: Build button, top-down grid view, Done button | The adult changes the house, not us | [~] |
+| 18d | Build mode, floor: tap a tile, pick Wood, Stone or Carpet | Flooring is the first thing a child asks for | [~] |
+| 18e | Build mode, walls: tap a cell edge to add or take down a wall | Rooms appear and go | [~] |
+| 18f | The edited house is saved in `world["house"]` and loaded at start | Work must not be lost | [~] |
+| 18g | Build mode, add a room: grow one row or column, camera and yard follow | The next build step | [ ] |
+| 18h | Build mode behind the parent PIN | A child must not redraw the home | [ ] |
 | 19 | Grass grows back over days, windows get dirty again | The world answers the child | [ ] |
 | 20 | Shop with padlocks, points prices, "Spend 30 points?" | Points must have a use | [ ] |
 | 21 | Free starter clothes: 3 tops, 3 bottoms, 3 hair styles | The child owns something at once | [ ] |

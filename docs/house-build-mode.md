@@ -103,19 +103,89 @@ Rules that came with the plans:
   points go back to 30." before it resets.
 - An old save without a layout opens the picker once. Picking starts a new home.
 
-## 6. Build mode (not built yet)
+## 6. Build mode (steps 3–5 built, 24 December 2026)
 
-- A **Build** button. Adult only, behind the parent PIN when job 26 lands.
-- In build mode: no chore cards, no prop row, no mowing or mopping. The camera
-  looks straight down at the house. A grid and the cell edges show.
-- **Floor:** tap a tile, then tap a floor kind (Wood, Stone, Carpet). A second
-  control: "Whole room" changes every tile inside the same walls.
-- **Wall:** tap a cell edge. No wall -> wall. Wall -> no wall. Outer edges
-  cannot lose their wall.
-- **Add a room:** tap "Add room", then tap a side of the house. The house grows
-  by one row or one column. New cells get floor and outer walls; the old outer
-  wall between them comes down. The plan is saved in `world["house"]`.
-- Open question: may the child use build mode too? Start with adult only.
+**Test status, 24 December 2026:** built and exported (APK 0.8.0, 25,961,703
+bytes). The scripts parse, the game starts headless with no error, and a headless
+script ran the real functions: enter build mode, paint cell (1,1) carpet, add and
+remove a wall, leave build mode, then start the game again and read the edit back
+from the save (carpet colour returned, both walls returned). **Not yet seen on
+the tablet:** the tablet was not connected, so there are no screenshots and no
+touch test of the Build button, the top-down view or the bar buttons. Do that
+first on the next session.
+
+### What is in the game now
+
+- A **Build** button on the right side, under **Home**. It is not behind the
+  parent PIN yet (job 26); until then any player can tap it.
+- Build mode freezes play. The chore cards, the item row, the thumb stick, the
+  Remove, Turn, Home and Build buttons all hide. The child stands still and the
+  camera stops following him.
+- The camera looks straight down at the whole house. Its height is worked out
+  from the house size, so the house and one cell around it fit the screen.
+- The roof and the front wall hide in build mode, so the whole floor is seen.
+- A **grid** of thin dark lines marks every cell edge. It shows only in build
+  mode.
+- A bar at the bottom holds the controls: **Floor**, **Wall**, **Wood**,
+  **Stone**, **Carpet**, and **Done**. The chosen tool and the chosen floor kind
+  are bright; the two floor kinds also show their own colour.
+- One hint line, top centre, says what to do next.
+- **Done** saves nothing extra (every change is saved at once) and goes back to
+  play: the camera returns to the child and the chore cards come back.
+
+### Floor edit (step 4)
+
+Tap **Floor** (it is on at the start), tap a floor kind, then tap a tile. The
+cell gets that floor at once and the plan is saved. A tap outside the house
+shows "Tap inside the house." and changes nothing.
+
+The plan stores the floor as **one list**, row by row from the back:
+`floor[cell] = "wood" | "stone" | "carpet"`. A plan in `house.json` may still
+hold one kind for the whole house; the game turns it into the list on the first
+edit.
+
+### Wall edit (step 5)
+
+Tap **Wall**, then tap a cell edge (a line of the grid). The game takes the
+nearest of the four edges of the tapped cell and flips that one wall:
+
+- no wall -> a wall, with a block box, so the child cannot walk through it;
+- a wall -> no wall, and the block box goes with it.
+
+The **outer walls** and the **front wall with the door** cannot change. A tap
+on one of those says "The outer wall stays."
+
+Both edits build the house again from the plan, then put the mop state back on
+the floor tiles (`_restore_floor`), so a painted floor does not lose its clean
+or dirty look.
+
+### Where the edited house is saved (step 7, part done)
+
+The whole edited plan is written to `world["house"]` in `user://world.json`
+after every change (`Save.set_house_plan`). At start the game reads the layout
+from `data/house.json`, then **merges** `world["house"]` over it, so an edited
+house always wins over the file. `Save.start_new_home` clears it.
+
+That merge also carries the plot keys (`lawn`, `starter`, `player_bounds`,
+`yard_cells`, colours). So if `house.json` changes the plot later, a world that
+was edited in build mode keeps the old plot values. Clear `world["house"]` (or
+start a new home) to pick up file changes.
+
+### Gaps in build mode, still open
+
+| Gap | Effect | Fix |
+| --- | --- | --- |
+| No parent PIN | A child can open build mode and change the house | Job 26 (parent gate) |
+| No add a room | The house size is fixed; steps 6 and part of 7 wait | Step 6 |
+| No pan or zoom | The camera is fixed on the house; a big house looks small | Same step as add a room |
+| Coarse edge pick | The nearest of four edges wins, so a tap near a corner may flip the edge next to the one meant | Draw a bright outline on the chosen edge before the change |
+| No windows editing | Windows stay where the plan puts them | Later step |
+| Grid sees only inside | Taps on the walls or outside do nothing but show a hint | Needs a margin in the camera fit |
+| Floor list and mopping | Mopped cells are saved by cell index. A grown house (step 6) must keep the old cells in the same place, or a mop state moves to another tile | Keep the back row fixed when a row is added at the front |
+
+### Open question
+
+May the child use build mode too? Start with adult only.
 
 ## 7. Work order
 
@@ -123,9 +193,9 @@ Rules that came with the plans:
 | --- | --- | --- |
 | 1 | `house.json` and the plan loader: the house is built from the file | [x] |
 | 2 | Three homes (farm, suburb, apartment) and the home picker at the start | [x] |
-| 3 | Build button, top-down camera, grid, Done button | [ ] |
-| 4 | Floor edit: tap a tile, pick Wood, Stone or Carpet, save | [ ] |
-| 5 | Wall edit: tap an edge to add or take down a wall; block boxes follow | [ ] |
+| 3 | Build button, top-down camera, grid, Done button | [x] |
+| 4 | Floor edit: tap a tile, pick Wood, Stone or Carpet, save | [x] |
+| 5 | Wall edit: tap an edge to add or take down a wall; block boxes follow | [x] |
 | 6 | Add a room: grow one row or column on a chosen side; yard and camera limits follow | [ ] |
-| 7 | Save and load `world["house"]` (edited plan from build mode) | [ ] |
+| 7 | Save and load `world["house"]` (edited plan from build mode) | partly: save and load are in, a grown room is not |
 | 8 | (Later, optional) Draw a plan in Tiled; converter `tools/tiled_to_house.py` to `house.json` | [ ] |

@@ -159,6 +159,12 @@ var inside := false
 var door_hint_on := false
 var rot_step := 0
 var cam_offset := Vector3(0.0, 6.7, 21.0)
+# Build mode: the adult changes the floor and the walls from a top-down view.
+var build_mode := false
+var build_tool := "floor"
+var build_kind := "wood"
+var house_node: Node3D
+var grid_node: Node3D
 
 func _ready() -> void:
 	layouts = _load_layouts()
@@ -168,11 +174,16 @@ func _ready() -> void:
 	_start_world()
 
 func _start_world() -> void:
-	plan = layouts[Save.layout()]
+	plan = layouts[Save.layout()].duplicate(true)
+	# A house the adult edited in build mode wins over the plan in the file.
+	var saved := Save.house_plan()
+	if not saved.is_empty():
+		plan.merge(saved, true)
 	_apply_plan()
 	_build_light()
 	_build_ground()
 	_build_house()
+	_build_grid()
 	_build_lawn()
 	_build_player()
 	_build_camera()
@@ -299,7 +310,14 @@ func _build_ground() -> void:
 	add_child(body)
 
 func _build_house() -> void:
+	if house_node != null:
+		house_node.queue_free()
+		house_node = null
+	window_meshes.clear()
+	floor_tiles.clear()
+	floor_clean.clear()
 	var house := Node3D.new()
+	house_node = house
 	house.position = Vector3(0, 0, house_z)
 	add_child(house)
 	var wall := _color_from(plan.get("wall", []), Color(0.95, 0.9, 0.78))
@@ -313,7 +331,11 @@ func _build_house() -> void:
 	var floor_data: Variant = plan.get("floor", "wood")
 	for fx in house_cols:
 		for fz in house_rows:
-			var kind := str(floor_data) if typeof(floor_data) == TYPE_STRING else str(floor_data[fz * house_cols + fx])
+			var kind := str(floor_data)
+			if typeof(floor_data) == TYPE_ARRAY:
+				var kinds: Array = floor_data
+				var index := fz * house_cols + fx
+				kind = str(kinds[index]) if index < kinds.size() else "wood"
 			var pair: Array = FLOOR_KINDS.get(kind, FLOOR_KINDS["wood"])
 			var fcol: Color = pair[(fx + fz) % 2]
 			var tile := _mesh_part(house, "box", Vector3(TILE_W, 0.06, TILE_D), Vector3(-half_w + (fx + 0.5) * TILE_W, 0.03, -half_d + (fz + 0.5) * TILE_D), fcol)
@@ -376,6 +398,24 @@ func _build_house() -> void:
 	_mesh_part(house_roof, "box", Vector3(outer_half_w * 2.0 + 1.0, 0.5, outer_half_d * 2.0 + 1.0), Vector3(0, wall_height + 0.25, 0), roof_col)
 	if bool(plan.get("roof_garden", false)):
 		_build_roof_garden(house_roof, outer_half_w, outer_half_d)
+
+## Thin lines on the floor, one per cell edge. They show only in build mode.
+func _build_grid() -> void:
+	if grid_node != null:
+		grid_node.queue_free()
+		grid_node = null
+	grid_node = Node3D.new()
+	grid_node.visible = build_mode
+	add_child(grid_node)
+	var line := Color(0.22, 0.2, 0.24)
+	var y := 0.1
+	var w := half_w * 2.0 + 0.6
+	var d := half_d * 2.0 + 0.6
+	for i in house_cols + 1:
+		_mesh_part(grid_node, "box", Vector3(0.06, 0.02, d), Vector3(-half_w + i * TILE_W, y, house_z), line)
+	for j in house_rows + 1:
+		_mesh_part(grid_node, "box", Vector3(w, 0.02, 0.06), Vector3(0, y, house_z - half_d + j * TILE_D), line)
+
 
 ## A green roof with a rail and a few plants, for the apartment.
 func _build_roof_garden(parent: Node3D, outer_half_w: float, outer_half_d: float) -> void:
@@ -467,6 +507,10 @@ func _build_hud() -> void:
 	hud.delete_pressed.connect(_on_delete_pressed)
 	hud.turn_pressed.connect(_on_turn_pressed)
 	hud.home_pressed.connect(_on_home_pressed)
+	hud.build_pressed.connect(_on_build_pressed)
+	hud.build_done_pressed.connect(_exit_build)
+	hud.build_tool_pressed.connect(_on_build_tool)
+	hud.build_kind_pressed.connect(_on_build_kind)
 	hud.set_points(Save.points())
 	hud.set_hint("Pick a thing. Tap the yard.")
 
@@ -677,6 +721,12 @@ func _update_ghost(screen: Vector2) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if player == null or camera == null:
 		return
+	if build_mode:
+		if event is InputEventMouseButton:
+			var bb := event as InputEventMouseButton
+			if bb.pressed and bb.button_index == MOUSE_BUTTON_LEFT:
+				_build_tap(bb.position)
+		return
 	if deleting:
 		if event is InputEventMouseButton:
 			var db := event as InputEventMouseButton
@@ -769,6 +819,180 @@ func _toggle_door() -> void:
 		hud.set_hint("Walk in. The door is open.")
 	else:
 		hud.set_hint("Pick a thing. Tap the yard.")
+
+# --- build mode ----------------------------------------------------------
+
+func _on_build_pressed() -> void:
+	if build_mode:
+		return
+	Sfx.play("tap")
+	build_mode = true
+	mowing = false
+	cleaning = false
+	mopping = false
+	deleting = false
+	selected_id = ""
+	player.set_mowing(false)
+	player.set_mopping(false)
+	player.input_vector = Vector2.ZERO
+	if ghost != null:
+		ghost.queue_free()
+		ghost = null
+	house_roof.visible = false
+	house_front.visible = false
+	if grid_node != null:
+		grid_node.visible = true
+	build_tool = "floor"
+	build_kind = "wood"
+	hud.set_build_mode(true)
+	hud.set_build_tool(build_tool)
+	hud.set_build_kind(build_kind)
+	hud.set_hint("Tap a tile to change the floor.")
+	_fit_build_camera()
+
+func _exit_build() -> void:
+	if not build_mode:
+		return
+	build_mode = false
+	house_roof.visible = not inside
+	house_front.visible = not inside
+	if grid_node != null:
+		grid_node.visible = false
+	hud.set_build_mode(false)
+	camera.position = player.global_position + cam_offset
+	camera.look_at(player.global_position + Vector3(0, 1, 0))
+	_refresh_chores()
+	hud.set_hint("Pick a thing. Tap the yard.")
+	Sfx.play("tap")
+
+## Look straight down at the whole house.
+func _fit_build_camera() -> void:
+	var view := get_viewport().get_visible_rect().size
+	var aspect := view.x / maxf(view.y, 1.0)
+	var need_w := (half_w + 1.5) * 2.0
+	var need_d := (half_d + 1.5) * 2.0
+	var need := maxf(need_d, need_w / maxf(aspect, 0.1))
+	var dist := need * 0.5 / maxf(tan(deg_to_rad(camera.fov) * 0.5), 0.05)
+	dist = clampf(dist * 1.3, 8.0, 70.0)
+	camera.position = Vector3(0.0, dist, house_z + 0.4)
+	camera.look_at(Vector3(0.0, 0.0, house_z), Vector3(0.0, 0.0, -1.0))
+
+func _on_build_tool(tool: String) -> void:
+	build_tool = tool
+	hud.set_build_tool(tool)
+	Sfx.play("tap")
+	if tool == "floor":
+		hud.set_hint("Tap a tile to change the floor.")
+	else:
+		hud.set_hint("Tap a wall line to take it down or put it up.")
+
+func _on_build_kind(kind: String) -> void:
+	build_kind = kind
+	build_tool = "floor"
+	hud.set_build_tool(build_tool)
+	hud.set_build_kind(kind)
+	Sfx.play("tap")
+	hud.set_hint("Tap a tile to make it %s." % kind)
+
+## A tap in build mode. The cell comes from the ground point under the finger.
+func _build_tap(screen: Vector2) -> void:
+	var p := _ground_point(screen)
+	var fx := int(floor((p.x + half_w) / TILE_W))
+	var fz := int(floor((p.z - house_z + half_d) / TILE_D))
+	if fx < 0 or fx >= house_cols or fz < 0 or fz >= house_rows:
+		hud.set_hint("Tap inside the house.")
+		return
+	if build_tool == "floor":
+		_set_floor_kind(fx, fz, build_kind)
+	else:
+		_tap_edge(fx, fz, p)
+
+## The floor of one cell. The plan is saved after every change.
+func _set_floor_kind(fx: int, fz: int, kind: String) -> void:
+	var kinds := _floor_list()
+	var index := fz * house_cols + fx
+	if index < 0 or index >= kinds.size():
+		return
+	if str(kinds[index]) == kind:
+		return
+	kinds[index] = kind
+	plan["floor"] = kinds
+	_rebuild_house()
+	Save.set_house_plan(plan)
+	Sfx.play("place")
+	hud.set_hint("%s floor. Tap more tiles." % kind.capitalize())
+
+## The floor as one list of cols x rows kinds, front row by front row.
+func _floor_list() -> Array:
+	var data: Variant = plan.get("floor", "wood")
+	var out: Array = []
+	var total := house_cols * house_rows
+	if typeof(data) == TYPE_ARRAY:
+		var src: Array = data
+		for i in total:
+			out.append(str(src[i]) if i < src.size() else "wood")
+	else:
+		for i in total:
+			out.append(str(data))
+	return out
+
+## A tap in wall mode hits the nearest edge of the cell.
+func _tap_edge(fx: int, fz: int, p: Vector3) -> void:
+	var lx := (p.x + half_w) - fx * TILE_W
+	var lz := (p.z - house_z + half_d) - fz * TILE_D
+	var d_l := absf(lx)
+	var d_r := absf(TILE_W - lx)
+	var d_b := absf(lz)
+	var d_f := absf(TILE_D - lz)
+	var best := minf(minf(d_l, d_r), minf(d_b, d_f))
+	if best == d_l:
+		_toggle_wall("inner_walls_v", fx, fz)
+	elif best == d_r:
+		_toggle_wall("inner_walls_v", fx + 1, fz)
+	elif best == d_b:
+		_toggle_wall("inner_walls_h", fx, fz)
+	else:
+		_toggle_wall("inner_walls_h", fx, fz + 1)
+
+## A wall on one edge: none -> wall, wall -> none. The outer walls stay.
+func _toggle_wall(key: String, i: int, j: int) -> void:
+	if key == "inner_walls_v" and (i <= 0 or i >= house_cols):
+		hud.set_hint("The outer wall stays.")
+		return
+	if key == "inner_walls_h" and (j <= 0 or j >= house_rows):
+		hud.set_hint("The outer wall stays.")
+		return
+	var list: Array = plan.get(key, []) if typeof(plan.get(key, [])) == TYPE_ARRAY else []
+	for index in list.size():
+		var e: Variant = list[index]
+		if typeof(e) == TYPE_ARRAY and (e as Array).size() >= 2 and int(e[0]) == i and int(e[1]) == j:
+			list.remove_at(index)
+			plan[key] = list
+			_rebuild_house()
+			Save.set_house_plan(plan)
+			Sfx.play("remove")
+			hud.set_hint("Wall down. Tap the line to put it back.")
+			return
+	list.append([i, j])
+	plan[key] = list
+	_rebuild_house()
+	Save.set_house_plan(plan)
+	Sfx.play("place")
+	hud.set_hint("Wall up. Tap the line to take it down.")
+
+## Build the house again from the plan after an edit.
+func _rebuild_house() -> void:
+	_build_house()
+	_build_grid()
+	if build_mode:
+		house_roof.visible = false
+		house_front.visible = false
+	else:
+		var pp := player.global_position
+		inside = pp.z < house_z + half_d - 0.05 and absf(pp.x) < half_w + 0.2
+		house_roof.visible = not inside
+		house_front.visible = not inside
+	_restore_floor()
 
 # --- chores --------------------------------------------------------------
 
@@ -934,6 +1158,10 @@ func _on_zoom_pressed(step: float) -> void:
 
 func _process(delta: float) -> void:
 	if player == null or camera == null:
+		return
+	# In build mode the camera stays still and the child stands still.
+	if build_mode:
+		player.input_vector = Vector2.ZERO
 		return
 	# Camera follows the child, gently.
 	var want := player.global_position + cam_offset
