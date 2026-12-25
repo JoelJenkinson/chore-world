@@ -17,11 +17,12 @@ that costs points, three home layouts, and a build mode for the house.
 
 - GitHub: `https://github.com/JoelJenkinson/chore-world.git`, branch `main`.
 - Godot 4.8 stable, GDScript, **Compatibility** renderer (OpenGL ES 3.0).
-- Last commit on 24 December 2026 before this slice: `4b30ffd` (0.7.0); this handover is for slice 0.8.1.
+- Last slice: 0.13.0 (the shop: a padlock on each card that costs more than the child has, and a "Spend 30 points?" question before any points go; the task list box now always fits a phone in landscape).
 - The folder `game/` is the Godot project. Open **`game/project.godot`** in the
   editor, not the repo root.
 - A public download page lives in `site/` and is served at
-  `https://chore-world-download-f6oelf.freebuff.site`. It now serves 0.8.1. It is
+  `https://chore-world-download-f6oelf.freebuff.site`. It now serves 0.13.0, and
+  `web/index.html` on it is the playable browser build. It is
   a test build, not a store release. Do not publish from it unless asked.
 
 Two people push to `main`. Pull before you build, and keep the work small.
@@ -57,8 +58,8 @@ ls -l game/build/chore-world.apk
 The export path in `game/export_presets.cfg` is `build/chore-world.apk`, so the
 file lands in **`game/build/`**. `game/build/` is not in git.
 
-**Step 3, check the size.** Hard limit **25 MiB = 26,214,400 bytes**. The 0.8.1
-APK is 25,982,812 bytes, so there are only about 230 KB left. Any new art or
+**Step 3, check the size.** Hard limit **25 MiB = 26,214,400 bytes**. The 0.8.3
+APK is 25,999,196 bytes, so there are only about 215 KB left. Any new art or
 sound needs the size to be watched.
 
 The keystore in `export_presets.cfg` points at Joel's temp `debug.keystore`.
@@ -105,6 +106,8 @@ $ADB exec-out screencap -p > /tmp/shot.png
 | Chicken | `CATALOGUE` `chicken`, cost 30 | Placing it costs 30 points through the wallet log |
 | Home picker | `layout_menu.gd` | First start shows three homes with a plan drawing. Saved in `world.layout`. The **Home** button opens it again |
 | Build mode | `main.gd` §build mode, `hud.gd` build bar | See §6 |
+| Task list | `hud.gd` `_show_tasks`, `_fill_tasks` | **Tasks** opens one scrolling list, grouped Yard / Garden / House / Pets / Farm / Market, with "N of M done" at the top. A row is the chore name, its state (Ready, Doing with a bar, Well done!) and a **Start** button |
+| New day | `main.gd` `_on_new_day` | When a day ends (5 min), the lawn grows back, the floor and the windows get dirty, the weeds and the sticks come back, and every daily chore goes back to waiting. A "Day N" popup says so |
 | Sound | `sfx.gd` | Short built-in tones: tap, place, remove, cut, mop, door, points |
 | Points | `save.gd` | `wallet.json` is an append-only log. Points = earns - spends, never below 0 |
 
@@ -117,7 +120,8 @@ key list is in the `_readme` key of that file and in
 
 Full detail: [house-build-mode.md](house-build-mode.md) §6.
 
-- **Build** button on the right, under **Home**. Not behind the parent PIN yet.
+- **Build** button on the right, under **Home**. Asks for a 4-digit parent PIN
+  (set on first use).
 - Play freezes: no chore cards, no item row, no thumb stick. The camera looks
   straight down at the house. The roof and the front wall hide. Grid lines show.
 - Bottom bar: **Floor**, **Wall**, **Wood**, **Stone**, **Carpet**, **Done**.
@@ -146,8 +150,8 @@ Two files, on purpose, so a two-device sync can never lose a spend:
 
 | # | Gap | Where it shows |
 | --- | --- | --- |
-| 1 | Build mode is open to the child | No parent PIN yet (job 26) |
-| 2 | No add a room | `cols` and `rows` cannot grow; step 6 |
+| 1 | Build mode open to the child | No PIN gate (0.8.5); a child may build and edit the home |
+| 2 | Add a room | Grow buttons in the build bar (0.8.2); phone test still pending |
 | 3 | Build camera is fixed | No pan, no zoom; a big house looks small |
 | 4 | Coarse wall pick | The nearest of four edges wins; a tap near a corner can flip the wrong edge |
 | 5 | Windows are not editable | They stay where the plan puts them |
@@ -157,6 +161,7 @@ Two files, on purpose, so a two-device sync can never lose a spend:
 | 8a | Build mode never touched on a tablet | The tablet was disconnected on 24 Dec 2026. Logic checked headless and the Web build: enter, paint a floor, add and remove a wall, leave, reload the save. The Build button, the top-down view and the bar buttons are unseen on the tablet |
 | 9 | Sound never checked by ear | Built-in tones, no volume setting |
 | 10 | Suburb and Apartment chores not finished on the tablet | Code is the same as Farm; only part of the chores were run |
+| 11 | The 0.12.0 task list is unseen on the tablet | Built and checked headless only: 32 chores in 6 groups, the count and the rebuild after a state change |
 
 Planned but not built: see the open rows in [features.md](features.md) — grass
 regrows (19), shop with padlocks (20), starter clothes (21), garden (22),

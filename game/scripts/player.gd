@@ -16,6 +16,8 @@ var mopping := false
 var _mower: Node3D
 var _mop: Node3D
 var _arms: Array[Node3D] = []
+var visual: Node3D
+var _avatar: Dictionary = {}
 
 func _ready() -> void:
 	var shape := CollisionShape3D.new()
@@ -26,23 +28,8 @@ func _ready() -> void:
 	shape.position.y = 0.75
 	add_child(shape)
 
-	var skin := Color(0.87, 0.68, 0.5)
-	var shirt := Color(0.91, 0.35, 0.35)
-	var trousers := Color(0.24, 0.3, 0.55)
-
-	# Body
-	_box(Vector3(0.8, 0.9, 0.5), shirt, Vector3(0, 0.95, 0))
-	# Head and hair
-	_sphere(0.38, skin, Vector3(0, 1.68, 0))
-	_sphere_cap(0.4, Color(0.25, 0.17, 0.1), Vector3(0, 1.75, 0))
-	# Arms
-	_arms = [
-		_box(Vector3(0.16, 0.55, 0.16), skin, Vector3(-0.48, 1.0, 0)),
-		_box(Vector3(0.16, 0.55, 0.16), skin, Vector3(0.48, 1.0, 0)),
-	]
-	# Legs
-	_box(Vector3(0.24, 0.55, 0.24), trousers, Vector3(-0.19, 0.3, 0))
-	_box(Vector3(0.24, 0.55, 0.24), trousers, Vector3(0.19, 0.3, 0))
+	# The look comes from the saved avatar.
+	_apply_avatar(Save.avatar())
 
 	_mower = Node3D.new()
 	_mower.position = Vector3(0, 0.3, 0.65)
@@ -100,6 +87,18 @@ func _prop_part(parent: Node3D, mesh: Mesh, color: Color, pos: Vector3) -> MeshI
 	mi.material_override = _mat(color)
 	parent.add_child(mi)
 	return mi
+
+func apply_avatar(a: Dictionary) -> void:
+	_apply_avatar(a)
+
+func _apply_avatar(a: Dictionary) -> void:
+	_avatar = a.duplicate(true)
+	if visual != null:
+		visual.queue_free()
+		visual = null
+	var AvatarScript := preload("res://scripts/avatar.gd")
+	visual = AvatarScript.build(a)
+	add_child(visual)
 
 func set_mowing(on: bool) -> void:
 	mowing = on

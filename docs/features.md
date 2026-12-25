@@ -47,20 +47,121 @@ headless only (not yet seen on the tablet), `[ ]` not done.
 | 18 | Chore 3: mop the tiles | The third chore chosen | [x] |
 | 18a | Buy a chicken for 30 points; it comes in a chicken coop | Points buy a pet | [x] |
 | 18b | Pick your home at the start: Farm, Suburb House, Apartment (roof garden); the house is built from `data/house.json` | Three homes, one plan file, same chores | [x] |
-| 18c | Build mode: Build button, top-down grid view, Done button | The adult changes the house, not us | [~] |
-| 18d | Build mode, floor: tap a tile, pick Wood, Stone or Carpet | Flooring is the first thing a child asks for | [~] |
-| 18e | Build mode, walls: tap a cell edge to add or take down a wall | Rooms appear and go | [~] |
-| 18f | The edited house is saved in `world["house"]` and loaded at start | Work must not be lost | [~] |
-| 18g | Build mode, add a room: grow one row or column, camera and yard follow | The next build step | [ ] |
-| 18h | Build mode behind the parent PIN | A child must not redraw the home | [ ] |
-| 19 | Grass grows back over days, windows get dirty again | The world answers the child | [ ] |
-| 20 | Shop with padlocks, points prices, "Spend 30 points?" | Points must have a use | [ ] |
-| 21 | Free starter clothes: 3 tops, 3 bottoms, 3 hair styles | The child owns something at once | [ ] |
+| 18c | Build mode: Build button, top-down grid view, Done button | The adult changes the house, not us | [x] |
+| 18d | Build mode, floor: tap a tile, pick Wood, Stone or Carpet | Flooring is the first thing a child asks for | [x] |
+| 18e | Build mode, walls: tap a cell edge to add or take down a wall | Rooms appear and go | [x] |
+| 18f | The edited house is saved in `world["house"]` and loaded at start | Work must not be lost | [x] |
+| 18g | Build mode, add a room: grow one row or column, camera and yard follow | The next build step | [~] |
+| 18h | Build mode open to the child (no parent PIN gate) | A child may edit the home | [x] |
+| 18i | Day / night cycle: 5-min day, dusk at 4 min, 5s dark, day counter | The world has a day | [~] |
+| 19 | Grass grows back over days, windows get dirty again | The world answers the child | [~] |
+| 19a | Window cleaning: go to each window one by one; cleaning animations | The world answers the child | [~] |
+| 20 | Shop with padlocks, points prices, "Spend 30 points?" | Points must have a use | [~] |
+| 21 | Free starter clothes: 3 tops, 3 bottoms, 3 hair styles | The child owns something at once | [~] |
 | 22 | Grow the garden: plant a seed, it grows one stage a day | Daily chores need something alive | [ ] |
 | 23 | One pet (a chicken), feed it, it lays an egg | The daily habit | [ ] |
 | 24 | Day clock at 04:00, daily chores come back, 4 day cap | Rules fixed in the plan | [ ] |
 | 25 | Chore list for the child, three states: waiting, done, paid | The parent loop | [ ] |
 | 26 | Parent gate (cog, PIN) and approve a chore | Points must be approved | [ ] |
+
+## P1b — More chores (Phase 2, second wave)
+
+Chores are grouped by category. We build one category at a time. Rows are in
+priority order: top to bottom, left to right within a category.
+
+The Tasks list shows the same six groups, with a count of chores done. It
+scrolls, so every chore is reachable on a phone.
+
+A new day puts every daily chore back to waiting. The lawn grows back, the
+windows get dirty, the floor gets dirty and the weeds and sticks come back.
+(Done in 0.12.0.)
+
+The shop is the bottom row of cards. A padlock sits on a card that costs more
+points than the child has. A paid thing asks "Spend 30 points?" first, and
+nothing is spent until the child taps Yes. (Done in 0.13.0, seen headless
+only.)
+
+### P1b.1 — Yard chores
+
+| # | Job | Why | Status |
+| --- | --- | --- | --- |
+| 26a | Water the lawn | Daily yard chore | [~] |
+| 26b | Rake leaves | Keep the yard tidy | [~] |
+| 26c | Weed garden beds | Keep the yard tidy | [~] |
+| 26d | Sweep the path | Keep the yard tidy | [~] |
+| 26e | Pick up sticks | Keep the yard tidy | [~] |
+| 26f | Edge the lawn | Keep the yard tidy | [~] |
+
+### P1b.2 — Garden chores
+
+| # | Job | Why | Status |
+| --- | --- | --- | --- |
+| 26g | Plant flowers (buy first), then water flowers | Buy, then care | [~] |
+| 26h | Water trees and bushes (default trees on start) | Daily yard chore | [~] |
+| 26i | Compost / fertilize flowers, trees and shrubs | Feed the plants | [~] |
+| 26j | Plant vegetables (buy seeds first) | Buy, then plant | [~] |
+| 26k | Water vegetables | Daily garden chore | [~] |
+| 26l | Compost vegetables | Feed the plants | [~] |
+| 26m | Harvest vegetables | Pick the crop | [~] |
+| 26n | Store vegetables in a shed | Crops need storage | [~] |
+| 26o | Sell vegetables at market | Points from crops | [~] |
+| 26p | Plant a tree | Grow the yard | [~] |
+| 26q | Prune bushes | Keep plants healthy | [~] |
+| 26r | Harvest flowers | Pick the bloom | [~] |
+
+### P1b.3 — House chores
+
+| # | Job | Why | Status |
+| --- | --- | --- | --- |
+| 26s | Clean house gutters | Stop a fire | [~] |
+| 26t | Put out a house fire with milk (if gutters ignored too long) | Emergency | [~] |
+| 26u | Repair a burned house (costs 25% of money) | Consequence | [~] |
+| 26v | Take out the trash | Daily house chore | [~] |
+| 26w | Wash the dishes | Daily house chore | [~] |
+| 26x | Sweep the floor | Daily house chore | [~] |
+| 26y | Dust the furniture | Daily house chore | [~] |
+| 26z | Make the bed | Daily house chore | [~] |
+
+### P1b.4 — Pet chores
+
+| # | Job | Why | Status |
+| --- | --- | --- | --- |
+| 27a | Feed the dog (buy dog first) | Pet care | [~] |
+| 27b | Feed the cat (buy cat first) | Pet care | [~] |
+| 27c | Wash the dog | Pet care | [~] |
+| 27d | Play with the pet | Pet care | [~] |
+| 27e | Pet the cat | Pet care | [~] |
+| 27f | Clean the litter box | Pet care | [~] |
+| 27g | Walk the dog | Pet care | [~] |
+| 27h | Feed the fish | Pet care | [~] |
+| 27i | Clean the fish tank | Pet care | [~] |
+
+### P1b.5 — Farm animal chores
+
+| # | Job | Why | Status |
+| --- | --- | --- | --- |
+| 27j | Feed the chickens (buy chicken first) | Pet care | [~] |
+| 27k | Collect eggs (one egg per day per chicken) | Daily reward | [~] |
+| 27l | Sell eggs at market | Points from eggs | [~] |
+| 27m | Feed the cows (buy cow first) | Pet care | [~] |
+| 27n | Milk the cow (one bucket per day per cow) | Daily reward | [~] |
+| 27o | Sell milk at market | Points from milk | [~] |
+| 27p | Feed the sheep (buy sheep first) | Pet care | [~] |
+| 27q | Shear the sheep (wool) | Daily reward | [~] |
+| 27r | Sell wool at market | Points from wool | [~] |
+| 27s | Feed the pig (buy pig first) | Pet care | [~] |
+| 27t | Collect truffles | Daily reward | [~] |
+| 27u | Feed the horse (buy horse first) | Pet care | [~] |
+| 27v | Brush the horse | Pet care | [~] |
+| 27w | Collect manure | Fertilizer | [~] |
+
+### P1b.6 — Market chores
+
+| # | Job | Why | Status |
+| --- | --- | --- | --- |
+| 27x | Buy seeds at market | Stock the garden | [~] |
+| 27y | Buy animal feed at market | Stock the farm | [~] |
+| 27z | Sell at the market stall | Turn crops into points | [~] |
 
 ## P2 — Birthdays (Phase 2, second half)
 

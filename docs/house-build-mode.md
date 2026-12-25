@@ -127,6 +127,14 @@ because the tablet was not connected. The full flow was run and photographed:
 
 Screenshots are in `shots/` (not committed).
 
+**0.8.2:** added grow-a-room buttons (Front/Back/Left/Right) to the build bar.
+The floor list, inner walls and mop state follow the growth; the build camera
+refits. Headless test passed. APK 25,986,908 bytes. Not yet seen on a touch
+device.
+
+**0.8.3:** parent PIN gate for build mode (set on first use, 4 digits). Chores
+moved from three separate buttons into one **Tasks** list. APK 25,995,100 bytes.
+
 **Not yet seen on the tablet:** the Build button, the top-down view and the bar
 buttons still have no touch test on the Samsung SM-X406B. Do that next.
 
@@ -143,8 +151,8 @@ Bugs found in the web test and fixed before this release:
 
 ### What is in the game now
 
-- A **Build** button on the right side, under **Home**. It is not behind the
-  parent PIN yet (job 26); until then any player can tap it.
+- A **Build** button on the right side, under **Home**. It now asks for a
+  4-digit parent PIN first (set on first use).
 - Build mode freezes play. The chore cards, the item row, the thumb stick, the
   Remove, Turn, Home and Build buttons all hide. The child stands still and the
   camera stops following him.
@@ -202,8 +210,8 @@ start a new home) to pick up file changes.
 
 | Gap | Effect | Fix |
 | --- | --- | --- |
-| No parent PIN | A child can open build mode and change the house | Job 26 (parent gate) |
-| No add a room | The house size is fixed; steps 6 and part of 7 wait | Step 6 |
+| Parent PIN gate (0.8.3) | Build mode now asks for a 4-digit parent PIN (set on first use); wrong PIN is rejected | Job 26 (parent gate) |
+| Add a room (done 0.8.2) | Grow buttons in the build bar add a row or column on a side; the floor list, the inner walls and the mop state follow; the camera refits | Step 6 |
 | No pan or zoom | The camera is fixed on the house; a big house looks small | Same step as add a room |
 | Coarse edge pick | The nearest of four edges wins, so a tap near a corner may flip the edge next to the one meant | Draw a bright outline on the chosen edge before the change |
 | No windows editing | Windows stay where the plan puts them | Later step |
@@ -223,6 +231,6 @@ May the child use build mode too? Start with adult only.
 | 3 | Build button, top-down camera, grid, Done button | [x] |
 | 4 | Floor edit: tap a tile, pick Wood, Stone or Carpet, save | [x] |
 | 5 | Wall edit: tap an edge to add or take down a wall; block boxes follow | [x] |
-| 6 | Add a room: grow one row or column on a chosen side; yard and camera limits follow | [ ] |
+| 6 | Add a room: grow one row or column on a chosen side; yard and camera limits follow | [~] (built 0.8.2, headless tested) |
 | 7 | Save and load `world["house"]` (edited plan from build mode) | partly: save and load are in, a grown room is not |
 | 8 | (Later, optional) Draw a plan in Tiled; converter `tools/tiled_to_house.py` to `house.json` | [ ] |

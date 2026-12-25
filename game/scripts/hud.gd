@@ -10,21 +10,116 @@ signal prop_picked(id: String)
 signal mow_pressed
 signal windows_pressed
 signal mop_pressed
+signal water_pressed
+signal rake_pressed
+signal weed_pressed
+signal sweep_pressed
+signal pick_pressed
+signal edge_pressed
+# Garden chores.
+signal plantflowers_pressed
+signal watertrees_pressed
+signal compostplants_pressed
+signal plantveg_pressed
+signal watervedg_pressed
+signal compostveg_pressed
+signal harvestveg_pressed
+signal storeveg_pressed
+signal sellveg_pressed
+signal planttree_pressed
+signal prunebushes_pressed
+signal harvestflowers_pressed
+signal gutters_pressed
+signal fire_pressed
+signal repair_pressed
+signal trash_pressed
+signal dishes_pressed
+signal sweepfloor_pressed
+signal dust_pressed
+signal makebed_pressed
+signal simple_chore_pressed(id: String)
 signal zoom_pressed(step: float)
 signal delete_pressed
 signal turn_pressed
 signal home_pressed
+signal me_pressed
+signal tasks_pressed
 signal build_pressed
 signal build_done_pressed
 signal build_tool_pressed(tool: String)
 signal build_kind_pressed(kind: String)
+signal build_grow_pressed(side: String)
 
 var joystick: Control
 var _points_label: Label
 var _coin: ColorRect
-var _chore_mow: Button
-var _chore_win: Button
-var _chore_mop: Button
+var _tasks_button: Button
+var _tasks_panel: Control
+var _tasks_body: VBoxContainer
+var _tasks_count: Label
+var _mow_state := "ready"
+var _mow_ratio := 0.0
+var _win_state := "ready"
+var _mop_state := "ready"
+# Yard chores.
+var _water_state := "ready"
+var _water_ratio := 0.0
+var _rake_state := "ready"
+var _rake_ratio := 0.0
+var _weed_state := "ready"
+var _weed_ratio := 0.0
+var _sweep_state := "ready"
+var _sweep_ratio := 0.0
+var _pick_state := "ready"
+var _pick_ratio := 0.0
+var _edge_state := "ready"
+var _edge_ratio := 0.0
+# Garden chores.
+var _plantflowers_state := "ready"
+var _plantflowers_ratio := 0.0
+var _watertrees_state := "ready"
+var _watertrees_ratio := 0.0
+var _compostplants_state := "ready"
+var _compostplants_ratio := 0.0
+var _plantveg_state := "ready"
+var _plantveg_ratio := 0.0
+var _watervedg_state := "ready"
+var _watervedg_ratio := 0.0
+var _compostveg_state := "ready"
+var _compostveg_ratio := 0.0
+var _harvestveg_state := "ready"
+var _harvestveg_ratio := 0.0
+var _storeveg_state := "ready"
+var _storeveg_ratio := 0.0
+var _sellveg_state := "ready"
+var _sellveg_ratio := 0.0
+var _planttree_state := "ready"
+var _planttree_ratio := 0.0
+var _prunebushes_state := "ready"
+var _prunebushes_ratio := 0.0
+var _harvestflowers_state := "ready"
+var _harvestflowers_ratio := 0.0
+# House chores.
+var _gutters_state := "ready"
+var _gutters_ratio := 0.0
+var _fire_state := "ready"
+var _fire_ratio := 0.0
+var _repair_state := "ready"
+var _repair_ratio := 0.0
+var _trash_state := "ready"
+var _trash_ratio := 0.0
+var _dishes_state := "ready"
+var _dishes_ratio := 0.0
+var _sweepfloor_state := "ready"
+var _sweepfloor_ratio := 0.0
+var _dust_state := "ready"
+var _dust_ratio := 0.0
+var _makebed_state := "ready"
+var _makebed_ratio := 0.0
+# Generic simple chores (pet / farm / market).
+var simple_chores: Array = []
+var _simple_state: Dictionary = {}
+var _mop_ratio := 0.0
 var _hint_bg: Panel
 var _progress_bg: ColorRect
 var _progress_fill: ColorRect
@@ -34,6 +129,10 @@ var _palette: HBoxContainer
 var _progress_width := 586.0
 var _scroll: ScrollContainer
 var _cards := {}
+var _card_cost := {}
+var _card_lock := {}
+var _points_now := 0
+var _spend_overlay: Control
 var _chosen := ""
 var _drag_id := ""
 var _drag_dx := 0.0
@@ -43,6 +142,10 @@ var _turn_button: Button
 var _home_button: Button
 var _build_button: Button
 var _build_bar: HBoxContainer
+var _me_button: Button
+var _day_label: Label
+var _day_dot: ColorRect
+
 var _zoom_in: Button
 var _zoom_out: Button
 var _build_tools := {}
@@ -127,22 +230,11 @@ func build(catalogue: Array) -> void:
 	_points_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.add_child(_points_label)
 
-	# Chore cards, top row: mow, windows, mop. Pinned from the left so the
-	# row fits between the points card and the Turn button.
-	_chore_mow = _button("Mow the lawn", 22, AMBER)
-	_chore_mow.pressed.connect(func() -> void: mow_pressed.emit())
-	_pin(_chore_mow, 0.0, 0.0, 294.0, 16.0, 484.0, 92.0)
-	add_child(_chore_mow)
-
-	_chore_win = _button("Windows", 22, AMBER)
-	_chore_win.pressed.connect(func() -> void: windows_pressed.emit())
-	_pin(_chore_win, 0.0, 0.0, 492.0, 16.0, 682.0, 92.0)
-	add_child(_chore_win)
-
-	_chore_mop = _button("Mop the floor", 22, AMBER)
-	_chore_mop.pressed.connect(func() -> void: mop_pressed.emit())
-	_pin(_chore_mop, 0.0, 0.0, 690.0, 16.0, 880.0, 92.0)
-	add_child(_chore_mop)
+	# One Tasks button opens the task list (mow, windows, mop).
+	_tasks_button = _button("Tasks", 26, AMBER)
+	_tasks_button.pressed.connect(func() -> void: tasks_pressed.emit())
+	_pin(_tasks_button, 0.0, 0.0, 294.0, 16.0, 474.0, 92.0)
+	add_child(_tasks_button)
 
 	_progress_bg = ColorRect.new()
 	_progress_bg.color = Color(1, 1, 1, 0.35)
@@ -157,6 +249,30 @@ func build(catalogue: Array) -> void:
 	_progress_fill.size = Vector2(0, 20)
 	_progress_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_progress_bg.add_child(_progress_fill)
+
+	# Day counter, top centre. A tiny light shows the time of day.
+	var day_badge := Panel.new()
+	day_badge.add_theme_stylebox_override("panel", _style(CARD, 20))
+	day_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pin(day_badge, 0.5, 0.0, -78.0, 16.0, 78.0, 60.0)
+	add_child(day_badge)
+
+	var day_row := HBoxContainer.new()
+	day_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	day_row.add_theme_constant_override("separation", 8)
+	day_row.anchor_right = 1.0
+	day_row.anchor_bottom = 1.0
+	day_badge.add_child(day_row)
+
+	_day_dot = ColorRect.new()
+	_day_dot.color = Color(0.96, 0.78, 0.25)
+	_day_dot.custom_minimum_size = Vector2(14, 14)
+	_day_dot.size = Vector2(14, 14)
+	day_row.add_child(_day_dot)
+
+	_day_label = _label("Day 1", 20)
+	_day_label.add_theme_constant_override("outline_size", 0)
+	day_row.add_child(_day_label)
 
 	# Hint line, just under the cards, on its own solid card so it reads on
 	# the sky, the grass and the sand alike.
@@ -204,9 +320,15 @@ func build(catalogue: Array) -> void:
 
 	# Build button: the adult changes the floor and the walls. Under Home.
 	_build_button = _button("Build", 22, CARD)
-	_build_button.pressed.connect(func() -> void: build_pressed.emit())
+	_build_button.pressed.connect(_on_build_button_pressed)
 	_pin(_build_button, 1.0, 0.0, -204.0, 176.0, -24.0, 228.0)
 	add_child(_build_button)
+
+	# Me button: the character screen. Under Build.
+	_me_button = _button("Me", 22, CARD)
+	_me_button.pressed.connect(func() -> void: me_pressed.emit())
+	_pin(_me_button, 1.0, 0.0, -204.0, 240.0, -24.0, 292.0)
+	add_child(_me_button)
 
 	_build_bar = _build_bar_row()
 
@@ -250,6 +372,46 @@ func build(catalogue: Array) -> void:
 		b.add_child(swatch)
 		_palette.add_child(b)
 		_cards[id] = b
+		if cost > 0:
+			# A padlock says: this card costs points. It goes when the child
+			# has enough points, so the shop is never a mystery.
+			var lock := _label("🔒", 26)
+			lock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lock.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			lock.position = Vector2(30, 12)
+			lock.size = Vector2(52, 52)
+			lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(lock)
+			_card_lock[id] = lock
+			_card_cost[id] = cost
+
+	# Furniture items, also placeable in build mode.
+	var furn_items := [
+		{"id": "table", "label": "Table", "color": Color(0.7, 0.5, 0.3)},
+		{"id": "chair", "label": "Chair", "color": Color(0.75, 0.55, 0.35)},
+		{"id": "lamp", "label": "Lamp", "color": Color(0.98, 0.86, 0.45)},
+		{"id": "rug", "label": "Rug", "color": Color(0.62, 0.72, 0.86)},
+		{"id": "bed", "label": "Bed", "color": Color(0.85, 0.75, 0.6)},
+		{"id": "couch", "label": "Couch", "color": Color(0.5, 0.4, 0.7)},
+		{"id": "desk", "label": "Desk", "color": Color(0.6, 0.45, 0.3)},
+		{"id": "fireplace", "label": "Fireplace", "color": Color(0.7, 0.3, 0.2)},
+		{"id": "dining", "label": "Dining", "color": Color(0.7, 0.5, 0.3)},
+	]
+	for item in furn_items:
+		var id := str(item.get("id", ""))
+		var label_text := str(item.get("label", id))
+		var b := _button(label_text, 20, Color(0.97, 0.94, 0.84))
+		b.custom_minimum_size = Vector2(112, 130)
+		b.button_down.connect(_on_card_down.bind(id))
+		b.button_up.connect(_on_card_up.bind(id))
+		var swatch := ColorRect.new()
+		swatch.color = item.get("color", Color.WHITE)
+		swatch.position = Vector2(30, 10)
+		swatch.size = Vector2(52, 52)
+		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(swatch)
+		_palette.add_child(b)
+		_cards[id] = b
 
 	# Zoom, bottom right.
 	var zoom_in := _button("+", 40, CARD)
@@ -280,7 +442,7 @@ func _build_bar_row() -> HBoxContainer:
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(bar)
 
-	for tool in ["floor", "wall"]:
+	for tool in ["floor", "wall", "furn", "yard"]:
 		var b := _button(tool.capitalize(), 24, CARD)
 		b.custom_minimum_size = Vector2(120, 0)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -288,13 +450,20 @@ func _build_bar_row() -> HBoxContainer:
 		bar.add_child(b)
 		_build_tools[str(tool)] = b
 
-	for kind in ["wood", "stone", "carpet"]:
+	for kind in ["wood", "stone", "carpet", "table", "chair", "lamp", "rug", "bed", "couch", "desk", "fireplace", "dining"]:
 		var b := _button(kind.capitalize(), 24, CARD)
 		b.custom_minimum_size = Vector2(120, 0)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func() -> void: build_kind_pressed.emit(str(kind)))
 		bar.add_child(b)
 		_build_kinds[str(kind)] = b
+
+	for side in ["front", "left", "right"]:
+		var gb := _button(side.capitalize(), 20, CARD)
+		gb.custom_minimum_size = Vector2(92, 0)
+		gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gb.pressed.connect(func() -> void: build_grow_pressed.emit(str(side)))
+		bar.add_child(gb)
 
 	var done := _button("Done", 28, GOOD.lerp(CARD, 0.2))
 	done.custom_minimum_size = Vector2(140, 0)
@@ -306,11 +475,12 @@ func _build_bar_row() -> HBoxContainer:
 ## Hide the play controls and show the build bar, or the other way round.
 func set_build_mode(on: bool) -> void:
 	build_mode_on = on
-	_chore_mow.visible = not on
-	_chore_win.visible = not on
-	_chore_mop.visible = not on
+	# Tasks and Me stay on screen in every mode, so the menu stays the same.
+	_tasks_button.visible = true
+	if _me_button != null:
+		_me_button.visible = true
 	_progress_bg.visible = false
-	_scroll.visible = not on
+	_scroll.visible = on
 	joystick.visible = not on
 	_delete_button.visible = not on
 	_home_button.visible = not on
@@ -410,66 +580,661 @@ func set_deleting(on: bool) -> void:
 	_paint_cards()
 
 func set_points(value: int) -> void:
+	_points_now = value
 	_points_label.text = str(value)
+	_refresh_locks()
+
+## Show a padlock on each card that costs more than the child has.
+func _refresh_locks() -> void:
+	for id in _card_lock:
+		var lock: Label = _card_lock[id]
+		if lock != null:
+			lock.visible = int(_card_cost.get(id, 0)) > _points_now
 
 func set_hint(text: String) -> void:
 	_hint.text = text
 	_hint_bg.visible = text != ""
 
+func set_day(count: int, phase: String) -> void:
+	if _day_label != null:
+		_day_label.text = "Day %d" % count
+	if _day_dot != null:
+		var col := Color(0.96, 0.78, 0.25)
+		if phase == "dusk":
+			col = Color(0.95, 0.55, 0.2)
+		elif phase == "dark":
+			col = Color(0.35, 0.4, 0.7)
+		_day_dot.color = col
+
 func set_mow_ready() -> void:
-	_chore_mow.disabled = false
-	_chore_mow.text = "Mow the lawn"
-	_chore_mow.add_theme_stylebox_override("normal", _style(AMBER))
+	_mow_state = "ready"
+	_mow_ratio = 0.0
 	_progress_bg.visible = false
+	_refresh_tasks_panel()
 
 func _set_progress(ratio: float) -> void:
 	_progress_bg.visible = true
 	_progress_fill.size.x = _progress_width * clampf(ratio, 0.0, 1.0)
 
 func set_mowing(ratio: float) -> void:
-	_chore_mow.disabled = true
-	_chore_mow.text = "Mow the lawn"
+	_mow_state = "busy"
+	_mow_ratio = ratio
 	_set_progress(ratio)
+	_refresh_tasks_panel()
 
 func set_mow_done() -> void:
-	_chore_mow.disabled = true
-	_chore_mow.text = "Well done!"
-	_chore_mow.add_theme_stylebox_override("normal", _style(GOOD.lerp(CARD, 0.35)))
-	_chore_mow.add_theme_stylebox_override("disabled", _style(GOOD.lerp(CARD, 0.35)))
+	_mow_state = "done"
+	_mow_ratio = 1.0
 	_progress_bg.visible = false
+	_refresh_tasks_panel()
 
 func set_windows_ready() -> void:
-	_chore_win.disabled = false
-	_chore_win.text = "Windows"
-	_chore_win.add_theme_stylebox_override("normal", _style(AMBER))
+	_win_state = "ready"
+	_refresh_tasks_panel()
 
-func set_windows_busy() -> void:
-	_chore_win.disabled = true
-	_chore_win.add_theme_stylebox_override("disabled", _style(AMBER.lerp(CARD, 0.45)))
+func set_windows_busy(ratio: float = 0.0) -> void:
+	_win_state = "busy"
+	if ratio > 0.0:
+		_set_progress(ratio)
+	_refresh_tasks_panel()
 
 func set_windows_done() -> void:
-	_chore_win.disabled = true
-	_chore_win.text = "Well done!"
-	_chore_win.add_theme_stylebox_override("normal", _style(GOOD.lerp(CARD, 0.35)))
-	_chore_win.add_theme_stylebox_override("disabled", _style(GOOD.lerp(CARD, 0.35)))
+	_win_state = "done"
+	_refresh_tasks_panel()
 
 func set_mop_ready() -> void:
-	_chore_mop.disabled = false
-	_chore_mop.text = "Mop the floor"
-	_chore_mop.add_theme_stylebox_override("normal", _style(AMBER))
+	_mop_state = "ready"
+	_mop_ratio = 0.0
 	_progress_bg.visible = false
+	_refresh_tasks_panel()
 
 func set_mopping(ratio: float) -> void:
-	_chore_mop.disabled = true
-	_chore_mop.text = "Mop the floor"
+	_mop_state = "busy"
+	_mop_ratio = ratio
 	_set_progress(ratio)
+	_refresh_tasks_panel()
 
 func set_mop_done() -> void:
-	_chore_mop.disabled = true
-	_chore_mop.text = "Well done!"
-	_chore_mop.add_theme_stylebox_override("normal", _style(GOOD.lerp(CARD, 0.35)))
-	_chore_mop.add_theme_stylebox_override("disabled", _style(GOOD.lerp(CARD, 0.35)))
+	_mop_state = "done"
+	_mop_ratio = 1.0
 	_progress_bg.visible = false
+	_refresh_tasks_panel()
+
+# --- yard chore setters ------------------------------------------------------
+func set_water_ready() -> void:
+	_water_state = "ready"; _water_ratio = 0.0; _refresh_tasks_panel()
+func set_watering(r: float) -> void:
+	_water_state = "busy"; _water_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_water_done() -> void:
+	_water_state = "done"; _water_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+func set_rake_ready() -> void:
+	_rake_state = "ready"; _rake_ratio = 0.0; _refresh_tasks_panel()
+func set_raking(r: float) -> void:
+	_rake_state = "busy"; _rake_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_rake_done() -> void:
+	_rake_state = "done"; _rake_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+func set_weed_ready() -> void:
+	_weed_state = "ready"; _weed_ratio = 0.0; _refresh_tasks_panel()
+func set_weeding(r: float) -> void:
+	_weed_state = "busy"; _weed_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_weed_done() -> void:
+	_weed_state = "done"; _weed_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+func set_sweep_ready() -> void:
+	_sweep_state = "ready"; _sweep_ratio = 0.0; _refresh_tasks_panel()
+func set_sweeping(r: float) -> void:
+	_sweep_state = "busy"; _sweep_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_sweep_done() -> void:
+	_sweep_state = "done"; _sweep_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+func set_pick_ready() -> void:
+	_pick_state = "ready"; _pick_ratio = 0.0; _refresh_tasks_panel()
+func set_picking(r: float) -> void:
+	_pick_state = "busy"; _pick_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_pick_done() -> void:
+	_pick_state = "done"; _pick_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+func set_edge_ready() -> void:
+	_edge_state = "ready"; _edge_ratio = 0.0; _refresh_tasks_panel()
+func set_edging(r: float) -> void:
+	_edge_state = "busy"; _edge_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_edge_done() -> void:
+	_edge_state = "done"; _edge_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+# --- garden chore setters (instant) -----------------------------------------
+func set_plantflowers_ready() -> void:
+	_plantflowers_state = "ready"; _refresh_tasks_panel()
+func set_plantflowers_done() -> void:
+	_plantflowers_state = "done"; _refresh_tasks_panel()
+func set_watertrees_ready() -> void:
+	_watertrees_state = "ready"; _refresh_tasks_panel()
+func set_watertrees_done() -> void:
+	_watertrees_state = "done"; _refresh_tasks_panel()
+func set_compostplants_ready() -> void:
+	_compostplants_state = "ready"; _refresh_tasks_panel()
+func set_compostplants_done() -> void:
+	_compostplants_state = "done"; _refresh_tasks_panel()
+func set_plantveg_ready() -> void:
+	_plantveg_state = "ready"; _refresh_tasks_panel()
+func set_plantveg_done() -> void:
+	_plantveg_state = "done"; _refresh_tasks_panel()
+func set_watervedg_ready() -> void:
+	_watervedg_state = "ready"; _refresh_tasks_panel()
+func set_watervedg_done() -> void:
+	_watervedg_state = "done"; _refresh_tasks_panel()
+func set_compostveg_ready() -> void:
+	_compostveg_state = "ready"; _refresh_tasks_panel()
+func set_compostveg_done() -> void:
+	_compostveg_state = "done"; _refresh_tasks_panel()
+func set_harvestveg_ready() -> void:
+	_harvestveg_state = "ready"; _refresh_tasks_panel()
+func set_harvestveg_done() -> void:
+	_harvestveg_state = "done"; _refresh_tasks_panel()
+func set_storeveg_ready() -> void:
+	_storeveg_state = "ready"; _refresh_tasks_panel()
+func set_storeveg_done() -> void:
+	_storeveg_state = "done"; _refresh_tasks_panel()
+func set_sellveg_ready() -> void:
+	_sellveg_state = "ready"; _refresh_tasks_panel()
+func set_sellveg_done() -> void:
+	_sellveg_state = "done"; _refresh_tasks_panel()
+func set_planttree_ready() -> void:
+	_planttree_state = "ready"; _refresh_tasks_panel()
+func set_planttree_done() -> void:
+	_planttree_state = "done"; _refresh_tasks_panel()
+func set_prunebushes_ready() -> void:
+	_prunebushes_state = "ready"; _refresh_tasks_panel()
+func set_prunebushes_done() -> void:
+	_prunebushes_state = "done"; _refresh_tasks_panel()
+func set_harvestflowers_ready() -> void:
+	_harvestflowers_state = "ready"; _refresh_tasks_panel()
+func set_harvestflowers_done() -> void:
+	_harvestflowers_state = "done"; _refresh_tasks_panel()
+
+# --- house chore setters -----------------------------------------------------
+func set_gutters_ready() -> void:
+	_gutters_state = "ready"; _gutters_ratio = 0.0; _refresh_tasks_panel()
+func set_gutters_busy(r: float) -> void:
+	_gutters_state = "busy"; _gutters_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_gutters_done() -> void:
+	_gutters_state = "done"; _gutters_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+func set_fire_ready() -> void:
+	_fire_state = "ready"; _fire_ratio = 0.0; _refresh_tasks_panel()
+func set_fire_busy(r: float) -> void:
+	_fire_state = "busy"; _fire_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_fire_done() -> void:
+	_fire_state = "done"; _fire_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+func set_repair_ready() -> void:
+	_repair_state = "ready"; _repair_ratio = 0.0; _refresh_tasks_panel()
+func set_repair_busy(r: float) -> void:
+	_repair_state = "busy"; _repair_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_repair_done() -> void:
+	_repair_state = "done"; _repair_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+func set_trash_ready() -> void:
+	_trash_state = "ready"; _trash_ratio = 0.0; _refresh_tasks_panel()
+func set_trash_busy(r: float) -> void:
+	_trash_state = "busy"; _trash_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_trash_done() -> void:
+	_trash_state = "done"; _trash_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+func set_dishes_ready() -> void:
+	_dishes_state = "ready"; _dishes_ratio = 0.0; _refresh_tasks_panel()
+func set_dishes_busy(r: float) -> void:
+	_dishes_state = "busy"; _dishes_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_dishes_done() -> void:
+	_dishes_state = "done"; _dishes_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+func set_sweepfloor_ready() -> void:
+	_sweepfloor_state = "ready"; _sweepfloor_ratio = 0.0; _refresh_tasks_panel()
+func set_sweepfloor_busy(r: float) -> void:
+	_sweepfloor_state = "busy"; _sweepfloor_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_sweepfloor_done() -> void:
+	_sweepfloor_state = "done"; _sweepfloor_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+func set_dust_ready() -> void:
+	_dust_state = "ready"; _dust_ratio = 0.0; _refresh_tasks_panel()
+func set_dust_busy(r: float) -> void:
+	_dust_state = "busy"; _dust_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_dust_done() -> void:
+	_dust_state = "done"; _dust_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+func set_makebed_ready() -> void:
+	_makebed_state = "ready"; _makebed_ratio = 0.0; _refresh_tasks_panel()
+func set_makebed_busy(r: float) -> void:
+	_makebed_state = "busy"; _makebed_ratio = r; _set_progress(r); _refresh_tasks_panel()
+func set_makebed_done() -> void:
+	_makebed_state = "done"; _makebed_ratio = 1.0; _progress_bg.visible = false; _refresh_tasks_panel()
+
+# --- generic simple chores --------------------------------------------------
+func register_simple_chore(id: String, name: String, group := "Pets") -> void:
+	for c in simple_chores:
+		if str(c.get("id", "")) == id:
+			return
+	simple_chores.append({"id": id, "name": name, "group": group})
+	if not _simple_state.has(id):
+		_simple_state[id] = "ready"
+	_refresh_tasks_panel()
+
+func set_simple_done(id: String) -> void:
+	_simple_state[id] = "done"
+	_refresh_tasks_panel()
+
+func set_simple_ready(id: String) -> void:
+	_simple_state[id] = "ready"
+	_refresh_tasks_panel()
+
+func simple_state(id: String) -> String:
+	return str(_simple_state.get(id, "ready"))
+
+## The task list: all chores in one place.
+func show_tasks() -> void:
+	_show_tasks()
+
+func _show_tasks() -> void:
+	if _tasks_panel != null:
+		return
+	var panel := Control.new()
+	panel.anchor_right = 1.0
+	panel.anchor_bottom = 1.0
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(panel)
+	_tasks_panel = panel
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.10, 0.13, 0.18, 0.78)
+	dim.anchor_right = 1.0
+	dim.anchor_bottom = 1.0
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			_hide_tasks())
+	panel.add_child(dim)
+
+	var centre := CenterContainer.new()
+	centre.anchor_right = 1.0
+	centre.anchor_bottom = 1.0
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(centre)
+
+	var screen := get_viewport_rect().size
+	var box := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = CARD
+	sb.set_corner_radius_all(26)
+	sb.content_margin_left = 24.0
+	sb.content_margin_right = 24.0
+	sb.content_margin_top = 20.0
+	sb.content_margin_bottom = 20.0
+	sb.shadow_color = Color(0, 0, 0, 0.3)
+	sb.shadow_size = 8
+	box.add_theme_stylebox_override("panel", sb)
+	# Never wider than the screen, so the box fits a phone in landscape.
+	box.custom_minimum_size = Vector2(clampf(screen.x - 48.0, 300.0, 520.0), 0)
+	centre.add_child(box)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	box.add_child(col)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	col.add_child(head)
+
+	var title := Label.new()
+	title.text = "Tasks"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 36)
+	title.add_theme_color_override("font_color", INK)
+	head.add_child(title)
+
+	_tasks_count = Label.new()
+	_tasks_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_tasks_count.add_theme_font_size_override("font_size", 24)
+	_tasks_count.add_theme_color_override("font_color", GOOD.darkened(0.2))
+	head.add_child(_tasks_count)
+
+	# The list is long, so it scrolls. One category after the other. The height
+	# is what is left of a short phone screen after the title, the count and
+	# the Close button, so the box never runs off the edge of a phone.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size = Vector2(0, clampf(screen.y - 216.0, 84.0, 600.0))
+	col.add_child(scroll)
+
+	_tasks_body = VBoxContainer.new()
+	_tasks_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tasks_body.add_theme_constant_override("separation", 6)
+	scroll.add_child(_tasks_body)
+
+	_fill_tasks()
+
+	var close := _button("Close", 26, CARD)
+	close.pressed.connect(_hide_tasks)
+	col.add_child(close)
+
+func _hide_tasks() -> void:
+	if _tasks_panel != null:
+		_tasks_panel.queue_free()
+		_tasks_panel = null
+		_tasks_body = null
+		_tasks_count = null
+
+func _refresh_tasks_panel() -> void:
+	_fill_tasks()
+
+## Fill the task list from the current chore states. The list is grouped by
+## category, so a child can find a chore without reading a long flat list.
+func _fill_tasks() -> void:
+	if _tasks_body == null:
+		return
+	# Take the old rows out at once, then free them on the next frame, so a
+	# refresh inside a button press cannot free the button under the finger.
+	for c in _tasks_body.get_children():
+		_tasks_body.remove_child(c)
+		c.queue_free()
+	var total := 0
+	var done := 0
+	for group in _chore_groups():
+		var title := str(group[0])
+		var rows: Array = group[1]
+		if rows.is_empty():
+			continue
+		_tasks_body.add_child(_group_header(title))
+		for r in rows:
+			var row: Array = r
+			var state := str(row[1])
+			total += 1
+			if state == "done":
+				done += 1
+			_tasks_body.add_child(_task_row(str(row[0]), state, float(row[2]), row[3]))
+	if _tasks_count != null:
+		_tasks_count.text = "%d of %d done" % [done, total]
+
+## All chores in one place: [category, rows]. A row is [name, state, ratio, act].
+func _chore_groups() -> Array:
+	var groups := [
+		["Yard", [
+			_chore("Mow the lawn", _mow_state, _mow_ratio, mow_pressed),
+			_chore("Water the lawn", _water_state, _water_ratio, water_pressed),
+			_chore("Rake leaves", _rake_state, _rake_ratio, rake_pressed),
+			_chore("Weed beds", _weed_state, _weed_ratio, weed_pressed),
+			_chore("Sweep path", _sweep_state, _sweep_ratio, sweep_pressed),
+			_chore("Pick up sticks", _pick_state, _pick_ratio, pick_pressed),
+			_chore("Edge the lawn", _edge_state, _edge_ratio, edge_pressed),
+		]],
+		["Garden", [
+			_chore("Plant flowers", _plantflowers_state, _plantflowers_ratio, plantflowers_pressed),
+			_chore("Water trees", _watertrees_state, _watertrees_ratio, watertrees_pressed),
+			_chore("Compost plants", _compostplants_state, _compostplants_ratio, compostplants_pressed),
+			_chore("Plant veg", _plantveg_state, _plantveg_ratio, plantveg_pressed),
+			_chore("Water veg", _watervedg_state, _watervedg_ratio, watervedg_pressed),
+			_chore("Compost veg", _compostveg_state, _compostveg_ratio, compostveg_pressed),
+			_chore("Harvest veg", _harvestveg_state, _harvestveg_ratio, harvestveg_pressed),
+			_chore("Store veg", _storeveg_state, _storeveg_ratio, storeveg_pressed),
+			_chore("Sell veg", _sellveg_state, _sellveg_ratio, sellveg_pressed),
+			_chore("Plant a tree", _planttree_state, _planttree_ratio, planttree_pressed),
+			_chore("Prune bushes", _prunebushes_state, _prunebushes_ratio, prunebushes_pressed),
+			_chore("Harvest flowers", _harvestflowers_state, _harvestflowers_ratio, harvestflowers_pressed),
+		]],
+		["House", [
+			_chore("Windows", _win_state, 0.0, windows_pressed),
+			_chore("Mop the floor", _mop_state, _mop_ratio, mop_pressed),
+			_chore("Clean gutters", _gutters_state, _gutters_ratio, gutters_pressed),
+			_chore("Put out fire", _fire_state, _fire_ratio, fire_pressed),
+			_chore("Repair house", _repair_state, _repair_ratio, repair_pressed),
+			_chore("Take out trash", _trash_state, _trash_ratio, trash_pressed),
+			_chore("Wash dishes", _dishes_state, _dishes_ratio, dishes_pressed),
+			_chore("Sweep floor", _sweepfloor_state, _sweepfloor_ratio, sweepfloor_pressed),
+			_chore("Dust furniture", _dust_state, _dust_ratio, dust_pressed),
+			_chore("Make the bed", _makebed_state, _makebed_ratio, makebed_pressed),
+		]],
+	]
+	# Pet, farm and market chores come from main.gd, with their group name.
+	var extra := {}
+	for c in simple_chores:
+		var cid := str(c.get("id", ""))
+		var cname := str(c.get("name", cid))
+		var cgroup := str(c.get("group", "Pets"))
+		if not extra.has(cgroup):
+			extra[cgroup] = []
+		(extra[cgroup] as Array).append(_chore_id(cname, str(_simple_state.get(cid, "ready")), cid))
+	for key in ["Pets", "Farm", "Market"]:
+		if extra.has(key):
+			groups.append([key, extra[key]])
+	for key in extra:
+		if not ["Pets", "Farm", "Market"].has(key):
+			groups.append([str(key), extra[key]])
+	return groups
+
+## One row with a signal that takes no argument.
+func _chore(name: String, state: String, ratio: float, sig: Signal) -> Array:
+	return [name, state, ratio, func() -> void:
+		sig.emit()
+		_hide_tasks()]
+
+## One row for a simple chore, which sends its id.
+func _chore_id(name: String, state: String, id: String) -> Array:
+	return [name, state, 0.0, func() -> void:
+		simple_chore_pressed.emit(id)
+		_hide_tasks()]
+
+func _group_header(text: String) -> Control:
+	var l := Label.new()
+	l.text = text
+	l.custom_minimum_size = Vector2(0, 38)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	l.add_theme_font_size_override("font_size", 26)
+	l.add_theme_color_override("font_color", Color(0.45, 0.32, 0.16))
+	return l
+
+## One chore: the name, its state, a bar while it runs, and a Start button.
+## Rows are tall enough for a child's finger.
+func _task_row(name: String, state: String, ratio: float, on_start: Callable) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.custom_minimum_size = Vector2(0, 52)
+	var lbl := _label(name, 24)
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(lbl)
+	if state == "busy":
+		var bar := ProgressBar.new()
+		bar.min_value = 0.0
+		bar.max_value = 1.0
+		bar.value = clampf(ratio, 0.0, 1.0)
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(140, 18)
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.add_theme_stylebox_override("background", _style(Color(0, 0, 0, 0.12), 8))
+		bar.add_theme_stylebox_override("fill", _style(GOOD, 8))
+		row.add_child(bar)
+	var status := Label.new()
+	var status_text := "Ready"
+	var status_color := Color(0.62, 0.42, 0.05)
+	if state == "busy":
+		status_text = "Doing"
+	elif state == "done":
+		status_text = "Well done!"
+		status_color = GOOD.darkened(0.2)
+	status.text = status_text
+	status.custom_minimum_size = Vector2(150, 0)
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	status.add_theme_font_size_override("font_size", 22)
+	status.add_theme_color_override("font_color", status_color)
+	row.add_child(status)
+	if state == "ready":
+		var b := _button("Start", 22, AMBER)
+		b.custom_minimum_size = Vector2(104, 0)
+		b.pressed.connect(on_start)
+		row.add_child(b)
+	return row
+
+var _pin_overlay: Control
+var _pin_mode := ""
+var _pin_buffer := ""
+var _pin_first := ""
+var _pin_title: Label
+var _pin_display: Label
+var _pin_error: Label
+
+func _on_build_button_pressed() -> void:
+	build_pressed.emit()
+
+func _show_pin_overlay(mode: String) -> void:
+	if _pin_overlay != null:
+		return
+	_pin_mode = mode
+	_pin_buffer = ""
+	_pin_first = ""
+	var overlay := Control.new()
+	overlay.anchor_right = 1.0
+	overlay.anchor_bottom = 1.0
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(overlay)
+	_pin_overlay = overlay
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.10, 0.13, 0.18, 0.84)
+	dim.anchor_right = 1.0
+	dim.anchor_bottom = 1.0
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			_hide_pin_overlay())
+	overlay.add_child(dim)
+
+	var centre := CenterContainer.new()
+	centre.anchor_right = 1.0
+	centre.anchor_bottom = 1.0
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(centre)
+
+	var box := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = CARD
+	sb.set_corner_radius_all(26)
+	sb.content_margin_left = 24.0
+	sb.content_margin_right = 24.0
+	sb.content_margin_top = 20.0
+	sb.content_margin_bottom = 20.0
+	sb.shadow_color = Color(0, 0, 0, 0.3)
+	sb.shadow_size = 8
+	box.add_theme_stylebox_override("panel", sb)
+	box.custom_minimum_size = Vector2(420, 0)
+	centre.add_child(box)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	box.add_child(col)
+
+	_pin_title = Label.new()
+	_pin_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pin_title.add_theme_font_size_override("font_size", 30)
+	_pin_title.add_theme_color_override("font_color", INK)
+	col.add_child(_pin_title)
+
+	_pin_display = Label.new()
+	_pin_display.text = ""
+	_pin_display.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pin_display.add_theme_font_size_override("font_size", 44)
+	_pin_display.add_theme_color_override("font_color", INK)
+	col.add_child(_pin_display)
+
+	_pin_error = Label.new()
+	_pin_error.text = ""
+	_pin_error.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pin_error.add_theme_font_size_override("font_size", 20)
+	_pin_error.add_theme_color_override("font_color", Color(0.85, 0.2, 0.2))
+	col.add_child(_pin_error)
+
+	_refresh_pin_title()
+
+	# Keypad.
+	var keys := [["1","2","3"],["4","5","6"],["7","8","9"], ["Clear","0","OK"]]
+	for row_keys in keys:
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 10)
+		col.add_child(row)
+		for k in row_keys:
+			var kb := _button(str(k), 28, CARD)
+			kb.custom_minimum_size = Vector2(100, 60)
+			if str(k) == "Clear":
+				kb.pressed.connect(_pin_clear)
+			elif str(k) == "OK":
+				kb.pressed.connect(_pin_ok)
+			else:
+				var digit := str(k)
+				kb.pressed.connect(func() -> void: _pin_key(digit))
+			row.add_child(kb)
+
+	var cancel := _button("Cancel", 22, CARD)
+	cancel.pressed.connect(_hide_pin_overlay)
+	col.add_child(cancel)
+
+func _hide_pin_overlay() -> void:
+	if _pin_overlay != null:
+		_pin_overlay.queue_free()
+		_pin_overlay = null
+
+func _refresh_pin_title() -> void:
+	if _pin_title == null:
+		return
+	if _pin_mode == "set":
+		if _pin_first == "":
+			_pin_title.text = "Set a parent PIN (4 digits)"
+		else:
+			_pin_title.text = "Enter the PIN again"
+	else:
+		_pin_title.text = "Enter parent PIN"
+	_pin_display.text = "*".repeat(_pin_buffer.length())
+
+func _pin_key(digit: String) -> void:
+	if _pin_buffer.length() >= 4:
+		return
+	_pin_buffer += digit
+	_pin_error.text = ""
+	_refresh_pin_title()
+
+func _pin_clear() -> void:
+	_pin_buffer = ""
+	_pin_error.text = ""
+	_refresh_pin_title()
+
+func _pin_ok() -> void:
+	if _pin_buffer.length() != 4:
+		_pin_error.text = "Enter 4 digits."
+		return
+	if _pin_mode == "set":
+		if _pin_first == "":
+			_pin_first = _pin_buffer
+			_pin_buffer = ""
+			_refresh_pin_title()
+			return
+		if _pin_buffer != _pin_first:
+			_pin_error.text = "The two PINs do not match."
+			_pin_first = ""
+			_pin_buffer = ""
+			_refresh_pin_title()
+			return
+		Save.set_parent_pin(_pin_buffer)
+		_hide_pin_overlay()
+		build_pressed.emit()
+	else:
+		if _pin_buffer == Save.parent_pin():
+			_hide_pin_overlay()
+			build_pressed.emit()
+		else:
+			_pin_error.text = "Wrong PIN. Try again."
+			_pin_buffer = ""
+			_refresh_pin_title()
 
 func popup(text: String) -> void:
 	_popup.text = text
@@ -478,3 +1243,70 @@ func popup(text: String) -> void:
 	var tween := create_tween()
 	tween.tween_property(_popup, "position:y", 200.0, 1.2)
 	tween.parallel().tween_property(_popup, "modulate:a", 0.0, 1.2)
+
+## The shop question: "Spend 30 points?" The child says Yes or No. Nothing
+## is spent until Yes is tapped.
+func confirm_spend(cost: int, thing: String, on_yes: Callable) -> void:
+	if _spend_overlay != null:
+		return
+	var overlay := Control.new()
+	overlay.anchor_right = 1.0
+	overlay.anchor_bottom = 1.0
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(overlay)
+	_spend_overlay = overlay
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.10, 0.13, 0.18, 0.7)
+	dim.anchor_right = 1.0
+	dim.anchor_bottom = 1.0
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			_close_spend())
+	overlay.add_child(dim)
+
+	var centre := CenterContainer.new()
+	centre.anchor_right = 1.0
+	centre.anchor_bottom = 1.0
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(centre)
+
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _style(CARD, 26))
+	centre.add_child(box)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	box.add_child(col)
+
+	var title := _label("Spend %d points?" % cost, 34)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(title)
+
+	if thing != "":
+		var sub := _label(thing, 24, Color(0.4, 0.34, 0.26))
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(sub)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	col.add_child(row)
+
+	var yes := _button("Yes", 28, GOOD.lerp(CARD, 0.3))
+	yes.custom_minimum_size = Vector2(130, 56)
+	yes.pressed.connect(func() -> void:
+		_close_spend()
+		on_yes.call())
+	row.add_child(yes)
+
+	var no := _button("No", 28, CARD)
+	no.custom_minimum_size = Vector2(130, 56)
+	no.pressed.connect(_close_spend)
+	row.add_child(no)
+
+func _close_spend() -> void:
+	if _spend_overlay != null:
+		_spend_overlay.queue_free()
+		_spend_overlay = null

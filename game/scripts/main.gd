@@ -8,10 +8,39 @@ const CELL := 2.0
 const MOW_POINTS := 10
 const WINDOWS_POINTS := 10
 const MOP_POINTS := 10
+const YARD_POINTS := 10
 const FIRST_DAY_POINTS := 30
 const MOW_CHORE := "mow"
 const WINDOWS_CHORE := "windows"
 const MOP_CHORE := "mop"
+const WATER_LAWN_CHORE := "water_lawn"
+const RAKE_LEAVES_CHORE := "rake_leaves"
+const WEED_BEDS_CHORE := "weed_beds"
+const SWEEP_PATH_CHORE := "sweep_path"
+const PICK_STICKS_CHORE := "pick_sticks"
+const EDGE_LAWN_CHORE := "edge_lawn"
+# Garden chores.
+const PLANT_FLOWERS_CHORE := "plant_flowers"
+const WATER_TREES_CHORE := "water_trees"
+const COMPOST_PLANTS_CHORE := "compost_plants"
+const PLANT_VEG_CHORE := "plant_veg"
+const WATER_VEG_CHORE := "water_veg"
+const COMPOST_VEG_CHORE := "compost_veg"
+const HARVEST_VEG_CHORE := "harvest_veg"
+const STORE_VEG_CHORE := "store_veg"
+const SELL_VEG_CHORE := "sell_veg"
+const PLANT_TREE_CHORE := "plant_tree"
+const PRUNE_BUSHES_CHORE := "prune_bushes"
+const HARVEST_FLOWERS_CHORE := "harvest_flowers"
+# House chores.
+const GUTTERS_CHORE := "clean_gutters"
+const FIRE_CHORE := "put_out_fire"
+const REPAIR_CHORE := "repair_house"
+const TRASH_CHORE := "take_out_trash"
+const DISHES_CHORE := "wash_dishes"
+const SWEEP_FLOOR_CHORE := "sweep_floor"
+const DUST_CHORE := "dust_furniture"
+const MAKE_BED_CHORE := "make_bed"
 const WINDOW_DIRTY := Color(0.62, 0.55, 0.42)
 const WINDOW_CLEAN := Color(0.55, 0.78, 0.93)
 const FLOOR_LIGHT := Color(0.86, 0.79, 0.66)
@@ -21,6 +50,46 @@ const FLOOR_DIRTY_DARK := Color(0.37, 0.3, 0.21)
 const TILE_W := 2.28
 const TILE_D := 1.8
 const LAYOUTS_PATH := "res://data/house.json"
+
+## Furniture and fixtures placed inside the house in build mode. Each item is
+## one tile wide and one tile deep, so it fits the floor grid.
+const FURNITURE := [
+	{"id": "table", "label": "Table", "color": Color(0.7, 0.5, 0.3), "parts": [
+		{"shape": "box", "size": Vector3(1.6, 0.8, 1.0), "pos": Vector3(0, 0.4, 0), "color": Color(0.7, 0.5, 0.3)}]},
+	{"id": "chair", "label": "Chair", "color": Color(0.75, 0.55, 0.35), "parts": [
+		{"shape": "box", "size": Vector3(0.9, 0.5, 0.9), "pos": Vector3(0, 0.25, 0), "color": Color(0.75, 0.55, 0.35)},
+		{"shape": "box", "size": Vector3(0.9, 0.7, 0.14), "pos": Vector3(0, 0.85, -0.38), "color": Color(0.75, 0.55, 0.35)}]},
+	{"id": "lamp", "label": "Lamp", "color": Color(0.98, 0.86, 0.45), "parts": [
+		{"shape": "box", "size": Vector3(0.2, 1.6, 0.2), "pos": Vector3(0, 0.8, 0), "color": Color(0.35, 0.35, 0.4)},
+		{"shape": "sphere", "size": Vector3(0.3, 0.3, 0.3), "pos": Vector3(0, 1.7, 0), "color": Color(0.98, 0.86, 0.45)}]},
+	{"id": "rug", "label": "Rug", "color": Color(0.62, 0.72, 0.86), "parts": [
+		{"shape": "box", "size": Vector3(1.7, 0.08, 1.4), "pos": Vector3(0, 0.04, 0), "color": Color(0.62, 0.72, 0.86)}]},
+	{"id": "bed", "label": "Bed", "color": Color(0.85, 0.75, 0.6), "parts": [
+		{"shape": "box", "size": Vector3(1.7, 0.45, 1.0), "pos": Vector3(0, 0.23, 0), "color": Color(0.85, 0.75, 0.6)},
+		{"shape": "box", "size": Vector3(1.7, 0.25, 0.25), "pos": Vector3(0, 0.55, -0.38), "color": Color(0.7, 0.6, 0.85)}]},
+	{"id": "couch", "label": "Couch", "color": Color(0.5, 0.4, 0.7), "parts": [
+		{"shape": "box", "size": Vector3(1.7, 0.5, 0.9), "pos": Vector3(0, 0.25, 0), "color": Color(0.5, 0.4, 0.7)},
+		{"shape": "box", "size": Vector3(1.7, 0.35, 0.2), "pos": Vector3(0, 0.6, -0.35), "color": Color(0.4, 0.3, 0.6)}]},
+	{"id": "desk", "label": "Desk", "color": Color(0.6, 0.45, 0.3), "parts": [
+		{"shape": "box", "size": Vector3(1.7, 0.8, 0.8), "pos": Vector3(0, 0.4, 0), "color": Color(0.6, 0.45, 0.3)}]},
+	{"id": "fireplace", "label": "Fireplace", "color": Color(0.7, 0.3, 0.2), "parts": [
+		{"shape": "box", "size": Vector3(1.5, 1.2, 0.5), "pos": Vector3(0, 0.6, 0), "color": Color(0.7, 0.3, 0.2)},
+		{"shape": "box", "size": Vector3(0.6, 0.6, 0.1), "pos": Vector3(0, 0.7, 0.3), "color": Color(0.95, 0.6, 0.2)}]},
+	{"id": "dining", "label": "Dining", "color": Color(0.7, 0.5, 0.3), "parts": [
+		{"shape": "box", "size": Vector3(1.9, 0.8, 1.3), "pos": Vector3(0, 0.4, 0), "color": Color(0.7, 0.5, 0.3)}]},
+]
+
+const FURN_BLOCK := {
+	"table": Vector3(1.6, 0.9, 1.0),
+	"chair": Vector3(0.9, 1.0, 0.9),
+	"lamp": Vector3(0.3, 1.8, 0.3),
+	"rug": Vector3(1.7, 0.1, 1.4),
+	"bed": Vector3(1.7, 0.6, 1.0),
+	"couch": Vector3(1.7, 0.7, 0.9),
+	"desk": Vector3(1.7, 0.9, 0.8),
+	"fireplace": Vector3(1.5, 1.3, 0.5),
+	"dining": Vector3(1.9, 0.9, 1.3),
+}
 const FLOOR_KINDS := {
 	"wood": [Color(0.86, 0.79, 0.66), Color(0.66, 0.57, 0.44)],
 	"stone": [Color(0.84, 0.84, 0.82), Color(0.68, 0.68, 0.66)],
@@ -123,14 +192,26 @@ var selected_id := ""
 var occupied := {}
 var lawn_tiles := {}
 var lawn_tufts := {}
+var lawn_leaves := {}
 var mowing := false
 var cleaning := false
 var mopping := false
+# Yard chores (category 1).
+var watering := false
+var raking := false
+var weeding := false
+var sweeping := false
+var picking := false
+var edging := false
+var weed_targets: Array[Node3D] = []
+var stick_targets: Array[Node3D] = []
 var deleting := false
 var floor_tiles := {}
 var floor_clean := {}
+var furniture_nodes := {}
 var prop_nodes := {}
 var window_meshes: Array[MeshInstance3D] = []
+var window_cleaned: Array = []
 # The chosen home layout (data/house.json) and the numbers taken from it.
 var layouts := {}
 var plan := {}
@@ -161,10 +242,21 @@ var rot_step := 0
 var cam_offset := Vector3(0.0, 6.7, 21.0)
 # Build mode: the adult changes the floor and the walls from a top-down view.
 var build_mode := false
+var character_screen: Control = null
+var character_layer: CanvasLayer = null
 var build_tool := "floor"
 var build_kind := "wood"
+var build_prop_id := ""
 var house_node: Node3D
 var grid_node: Node3D
+# Day / night cycle.
+var world_environment: WorldEnvironment
+var environment: Environment
+var sun_light: DirectionalLight3D
+var day_timer := 0.0
+var day_count := 1
+var day_phase := "day"
+var sky_root: Node3D = null
 
 func _ready() -> void:
 	layouts = _load_layouts()
@@ -181,6 +273,7 @@ func _start_world() -> void:
 		plan.merge(saved, true)
 	_apply_plan()
 	_build_light()
+	_build_sky()
 	_build_ground()
 	_build_house()
 	_build_grid()
@@ -188,8 +281,14 @@ func _start_world() -> void:
 	_build_player()
 	_build_camera()
 	_build_hud()
+	day_count = Save.day_count()
+	day_timer = 0.0
+	day_phase = "day"
+	if hud != null:
+		hud.set_day(day_count, day_phase)
 	_load_saved_props()
 	_restore_lawn()
+	_restore_yard_targets()
 	_restore_floor()
 	_run_first_day()
 	_refresh_chores()
@@ -267,6 +366,39 @@ func _on_layout_picked(id: String) -> void:
 	Save.start_new_home(id)
 	call_deferred("_reload_world")
 
+func _on_tasks_pressed() -> void:
+	if build_mode:
+		_exit_build()
+	if hud != null:
+		hud.show_tasks()
+
+func _on_me_pressed() -> void:
+	if build_mode:
+		_exit_build()
+	if character_screen != null:
+		return
+	Sfx.play("tap")
+	character_layer = CanvasLayer.new()
+	character_layer.layer = 20
+	add_child(character_layer)
+	var cs := preload("res://scripts/character_screen.gd").new()
+	character_layer.add_child(cs)
+	character_screen = cs
+	cs.avatar_changed.connect(_on_avatar_changed)
+	cs.closed.connect(_on_character_closed)
+	cs.open(Save.avatar())
+
+func _on_avatar_changed(a: Dictionary) -> void:
+	Save.set_avatar(a)
+	if player != null:
+		player.apply_avatar(a)
+
+func _on_character_closed() -> void:
+	if character_layer != null:
+		character_layer.queue_free()
+		character_layer = null
+	character_screen = null
+
 func _reload_world() -> void:
 	get_tree().reload_current_scene()
 
@@ -282,6 +414,8 @@ func _build_light() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
+	world_environment = world
+	environment = env
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-58.0, -42.0, 0.0)
@@ -290,6 +424,44 @@ func _build_light() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70.0
 	add_child(sun)
+	sun_light = sun
+
+## Faint stars and a faint crescent moon, shown only at night.
+func _build_sky() -> void:
+	sky_root = Node3D.new()
+	add_child(sky_root)
+	var star_mat := _flat_material(Color(0.95, 0.95, 1.0, 0.7))
+	# Scatter a few faint stars around the sky.
+	for i in 48:
+		var star := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.18
+		sphere.height = 0.36
+		star.mesh = sphere
+		star.material_override = star_mat
+		var ang := randf() * TAU
+		var elev := randf_range(0.35, 1.1)
+		var r := 90.0
+		star.position = Vector3(cos(ang) * r * cos(elev), r * sin(elev) + 20.0, sin(ang) * r * cos(elev))
+		sky_root.add_child(star)
+	# A faint crescent moon: a pale sphere with a darker sphere overlapping it.
+	var moon := MeshInstance3D.new()
+	var ms := SphereMesh.new()
+	ms.radius = 3.0
+	ms.height = 6.0
+	moon.mesh = ms
+	moon.material_override = _flat_material(Color(0.92, 0.92, 0.85, 0.85))
+	moon.position = Vector3(40.0, 55.0, -60.0)
+	sky_root.add_child(moon)
+	var shadow := MeshInstance3D.new()
+	var ss := SphereMesh.new()
+	ss.radius = 2.6
+	ss.height = 5.2
+	shadow.mesh = ss
+	shadow.material_override = _flat_material(Color(0.18, 0.22, 0.35, 1.0))
+	shadow.position = moon.position + Vector3(1.6, 0.4, 0.6)
+	sky_root.add_child(shadow)
+	sky_root.visible = false
 
 func _build_ground() -> void:
 	var ground := MeshInstance3D.new()
@@ -316,6 +488,7 @@ func _build_house() -> void:
 	window_meshes.clear()
 	floor_tiles.clear()
 	floor_clean.clear()
+	furniture_nodes.clear()
 	var house := Node3D.new()
 	house_node = house
 	house.position = Vector3(0, 0, house_z)
@@ -399,6 +572,34 @@ func _build_house() -> void:
 	if bool(plan.get("roof_garden", false)):
 		_build_roof_garden(house_roof, outer_half_w, outer_half_d)
 
+	# Furniture and fixtures inside the house.
+	var furn_list: Variant = plan.get("furniture", [])
+	if typeof(furn_list) == TYPE_ARRAY:
+		for f in (furn_list as Array):
+			if typeof(f) != TYPE_DICTIONARY:
+				continue
+			var fd: Dictionary = f
+			var fid := str(fd.get("id", ""))
+			var entry := _furn_entry(fid)
+			if entry.is_empty():
+				continue
+			var fx := int(fd.get("fx", 0))
+			var fz := int(fd.get("fz", 0))
+			var rot := int(fd.get("rot", 0))
+			_build_furniture(fid, fx, fz, rot)
+
+	window_cleaned.clear()
+	window_cleaned.resize(window_meshes.size())
+	for i in window_cleaned.size():
+		window_cleaned[i] = false
+	# Keep the windows clean if that chore is already paid, so a rebuild
+	# (growth or edit) does not make a clean house dirty again.
+	if str(Save.chore_state(WINDOWS_CHORE)) == "paid":
+		for win in window_meshes:
+			win.material_override = _material(WINDOW_CLEAN)
+		for i in window_cleaned.size():
+			window_cleaned[i] = true
+
 ## Thin lines on the floor, one per cell edge. They show only in build mode.
 func _build_grid() -> void:
 	if grid_node != null:
@@ -450,6 +651,36 @@ func _solid_wall(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> M
 	body.add_child(cs)
 	parent.add_child(body)
 	return mi
+
+## Build one furniture item at floor cell (fx, fz).
+func _build_furniture(id: String, fx: int, fz: int, rot_deg := 0) -> void:
+	var entry := _furn_entry(id)
+	if entry.is_empty():
+		return
+	if fx < 0 or fx >= house_cols or fz < 0 or fz >= house_rows:
+		return
+	var root := Node3D.new()
+	root.position = Vector3(-half_w + (fx + 0.5) * TILE_W, 0.0, house_z - half_d + (fz + 0.5) * TILE_D)
+	root.rotation_degrees.y = rot_deg
+	house_node.add_child(root)
+	for part in entry["parts"]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _mesh(str(part["shape"]), part["size"])
+		mi.position = part["pos"]
+		mi.material_override = _material(part["color"])
+		root.add_child(mi)
+	# Collision.
+	var bsize: Vector3 = FURN_BLOCK.get(id, Vector3(1.0, 1.0, 1.0))
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = bsize
+	cs.shape = box
+	cs.position.y = bsize.y * 0.5
+	body.add_child(cs)
+	root.add_child(body)
+	body.set_meta("furn_id", id)
+	furniture_nodes[Vector2i(fx, fz)] = root
 
 func _build_lawn() -> void:
 	for cx in lawn_cols:
@@ -503,14 +734,62 @@ func _build_hud() -> void:
 	hud.mow_pressed.connect(_on_mow_pressed)
 	hud.windows_pressed.connect(_on_windows_pressed)
 	hud.mop_pressed.connect(_on_mop_pressed)
+	hud.water_pressed.connect(_on_water_pressed)
+	hud.rake_pressed.connect(_on_rake_pressed)
+	hud.weed_pressed.connect(_on_weed_pressed)
+	hud.sweep_pressed.connect(_on_sweep_pressed)
+	hud.pick_pressed.connect(_on_pick_pressed)
+	hud.edge_pressed.connect(_on_edge_pressed)
+	hud.plantflowers_pressed.connect(_on_plantflowers_pressed)
+	hud.watertrees_pressed.connect(_on_watertrees_pressed)
+	hud.compostplants_pressed.connect(_on_compostplants_pressed)
+	hud.plantveg_pressed.connect(_on_plantveg_pressed)
+	hud.watervedg_pressed.connect(_on_watervedg_pressed)
+	hud.compostveg_pressed.connect(_on_compostveg_pressed)
+	hud.harvestveg_pressed.connect(_on_harvestveg_pressed)
+	hud.storeveg_pressed.connect(_on_storeveg_pressed)
+	hud.sellveg_pressed.connect(_on_sellveg_pressed)
+	hud.planttree_pressed.connect(_on_planttree_pressed)
+	hud.prunebushes_pressed.connect(_on_prunebushes_pressed)
+	hud.harvestflowers_pressed.connect(_on_harvestflowers_pressed)
+	hud.gutters_pressed.connect(_on_gutters_pressed)
+	hud.fire_pressed.connect(_on_fire_pressed)
+	hud.repair_pressed.connect(_on_repair_pressed)
+	hud.trash_pressed.connect(_on_trash_pressed)
+	hud.dishes_pressed.connect(_on_dishes_pressed)
+	hud.sweepfloor_pressed.connect(_on_sweepfloor_pressed)
+	hud.dust_pressed.connect(_on_dust_pressed)
+	hud.makebed_pressed.connect(_on_makebed_pressed)
 	hud.zoom_pressed.connect(_on_zoom_pressed)
 	hud.delete_pressed.connect(_on_delete_pressed)
 	hud.turn_pressed.connect(_on_turn_pressed)
 	hud.home_pressed.connect(_on_home_pressed)
 	hud.build_pressed.connect(_on_build_pressed)
 	hud.build_done_pressed.connect(_exit_build)
+	hud.me_pressed.connect(_on_me_pressed)
+	hud.tasks_pressed.connect(_on_tasks_pressed)
+	hud.simple_chore_pressed.connect(_on_simple_chore_pressed)
+	# Register pet / farm / market chores, each with its category.
+	for sc in [
+		["feed_dog", "Feed the dog", "Pets"], ["feed_cat", "Feed the cat", "Pets"],
+		["wash_dog", "Wash the dog", "Pets"], ["play_pet", "Play with pet", "Pets"],
+		["pet_cat", "Pet the cat", "Pets"], ["clean_litter", "Clean litter", "Pets"],
+		["walk_dog", "Walk the dog", "Pets"], ["feed_fish", "Feed the fish", "Pets"],
+		["clean_fish_tank", "Clean fish tank", "Pets"],
+		["feed_chickens", "Feed chickens", "Farm"], ["collect_eggs", "Collect eggs", "Farm"],
+		["sell_eggs", "Sell eggs", "Farm"], ["feed_cows", "Feed cows", "Farm"],
+		["milk_cow", "Milk cow", "Farm"], ["sell_milk", "Sell milk", "Farm"],
+		["feed_sheep", "Feed sheep", "Farm"], ["shear_sheep", "Shear sheep", "Farm"],
+		["sell_wool", "Sell wool", "Farm"], ["feed_pig", "Feed pig", "Farm"],
+		["collect_truffles", "Collect truffles", "Farm"], ["feed_horse", "Feed horse", "Farm"],
+		["brush_horse", "Brush horse", "Farm"], ["collect_manure", "Collect manure", "Farm"],
+		["buy_seeds", "Buy seeds", "Market"], ["buy_feed", "Buy animal feed", "Market"],
+		["sell_stall", "Sell at stall", "Market"],
+	]:
+		hud.register_simple_chore(sc[0], sc[1], sc[2])
 	hud.build_tool_pressed.connect(_on_build_tool)
 	hud.build_kind_pressed.connect(_on_build_kind)
+	hud.build_grow_pressed.connect(_on_build_grow)
 	hud.set_points(Save.points())
 	hud.set_hint("Pick a thing. Tap the yard.")
 
@@ -577,6 +856,12 @@ func _entry(id: String) -> Dictionary:
 			return item
 	return {}
 
+func _furn_entry(id: String) -> Dictionary:
+	for item in FURNITURE:
+		if str(item["id"]) == id:
+			return item
+	return {}
+
 func _make_prop(id: String, ghost := false, tint := Color.WHITE, rot_deg := 0) -> Node3D:
 	var root := Node3D.new()
 	var entry := _entry(id)
@@ -615,6 +900,19 @@ func _place_prop(id: String, cell: Vector2i, rot_deg := 0) -> void:
 	occupied[cell] = true
 	prop_nodes[cell] = prop
 
+## Buy a thing that costs points, then place it. Called after the child says
+## Yes to "Spend 30 points?".
+func _buy_and_place(id: String, cell: Vector2i, rot_deg: int, cost: int) -> void:
+	if not Save.spend(cost, "buy a %s" % id):
+		return
+	_place_prop(id, cell, rot_deg)
+	Save.add_prop(id, cell, rot_deg)
+	hud.set_points(Save.points())
+	hud.set_hint("Placed. Tap again for more.")
+	Sfx.play("place")
+	if ghost != null:
+		ghost.visible = false
+
 func _remove_prop(cell: Vector2i) -> void:
 	var prop: Node = prop_nodes.get(cell)
 	if prop != null:
@@ -632,6 +930,26 @@ func _load_saved_props() -> void:
 
 func _on_prop_picked(id: String) -> void:
 	Sfx.play("tap")
+	if build_mode:
+		if id == "":
+			return
+		if not _furn_entry(id).is_empty():
+			build_kind = id
+			build_tool = "furn"
+			build_prop_id = ""
+		else:
+			build_prop_id = id
+			build_tool = "yard"
+			build_kind = ""
+		hud.set_build_tool(build_tool)
+		if build_tool == "furn":
+			hud.set_build_kind(id)
+		_fit_build_camera(build_tool != "yard")
+		if build_tool == "yard":
+			hud.set_hint("Tap the yard to place %s." % id)
+		else:
+			hud.set_hint("Tap a floor tile to place %s." % id)
+		return
 	if id != "" and deleting:
 		deleting = false
 		hud.set_deleting(false)
@@ -753,10 +1071,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _cell_valid(cell):
 					var rot_deg := rot_step * 90
 					var cost := int(_entry(selected_id).get("cost", 0))
+					if cost > 0:
+						# Points cost points: ask first. Nothing is spent until Yes.
+						var bought := selected_id
+						var where := cell
+						var what := str(_entry(bought).get("label", bought)).to_lower()
+						hud.confirm_spend(cost, what, func() -> void:
+							_buy_and_place(bought, where, rot_deg, cost))
+						return
 					_place_prop(selected_id, cell, rot_deg)
 					Save.add_prop(selected_id, cell, rot_deg)
-					if cost > 0 and Save.spend(cost, "buy a %s" % selected_id):
-						hud.set_points(Save.points())
 					hud.set_hint("Placed. Tap again for more.")
 					Sfx.play("place")
 					# Hide the ghost until the finger moves again, so it does not
@@ -797,6 +1121,18 @@ func _tapped_cell(screen: Vector2) -> Vector2i:
 	return _cell_of(_ground_point(screen))
 
 func _tap_world(screen: Vector2) -> void:
+	# Yard chore tap targets (weeds, sticks).
+	var gp := _ground_point(screen)
+	if weeding:
+		for t in weed_targets:
+			if t.visible and t.global_position.distance_to(gp) <= 1.8:
+				_weed_tap(t)
+				return
+	if picking:
+		for t in stick_targets:
+			if t.visible and t.global_position.distance_to(gp) <= 1.8:
+				_stick_tap(t)
+				return
 	var hit := _raycast(screen)
 	if hit.is_empty():
 		return
@@ -836,8 +1172,16 @@ func _on_build_pressed() -> void:
 	mowing = false
 	cleaning = false
 	mopping = false
+	watering = false
+	raking = false
+	weeding = false
+	sweeping = false
+	picking = false
+	edging = false
 	deleting = false
 	selected_id = ""
+	if hud != null:
+		hud.set_deleting(false)
 	player.set_mowing(false)
 	player.set_mopping(false)
 	player.input_vector = Vector2.ZERO
@@ -876,15 +1220,26 @@ func _exit_build() -> void:
 
 ## Look straight down at the whole house. The view is flat (orthographic),
 ## so the walls do not lean over the floor near the screen edges.
-func _fit_build_camera() -> void:
-	var view := get_viewport().get_visible_rect().size
-	var aspect := view.x / maxf(view.y, 1.0)
-	var need_w := (half_w + 1.5) * 2.0
-	var need_d := (half_d + 1.5) * 2.0
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = maxf(need_d, need_w / maxf(aspect, 0.1))
-	camera.position = Vector3(0.0, 30.0, house_z)
-	camera.look_at(Vector3(0.0, 0.0, house_z), Vector3(0.0, 0.0, -1.0))
+func _fit_build_camera(house_view: bool = true) -> void:
+	# A perspective view from an angle, so the build screen keeps the depth and
+	# shadows of play mode, while still showing the grid for editing.
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	camera.fov = 46.0
+	if house_view:
+		var centre := Vector3(0.0, 0.0, house_z)
+		camera.position = centre + Vector3(0.0, 24.0, 24.0)
+		camera.look_at(centre, Vector3.UP)
+	else:
+		# Fit the whole yard.
+		var min_x := player_min.x
+		var max_x := player_max.x
+		var min_z := player_min.y
+		var max_z := player_max.y
+		var cx := (min_x + max_x) * 0.5
+		var cz := (min_z + max_z) * 0.5
+		var centre := Vector3(cx, 0.0, cz)
+		camera.position = centre + Vector3(0.0, 32.0, 32.0)
+		camera.look_at(centre, Vector3.UP)
 
 func _on_build_tool(tool: String) -> void:
 	build_tool = tool
@@ -892,20 +1247,171 @@ func _on_build_tool(tool: String) -> void:
 	Sfx.play("tap")
 	if tool == "floor":
 		hud.set_hint("Tap a tile to change the floor.")
+	elif tool == "furn":
+		hud.set_hint("Tap a floor tile to place furniture.")
+	elif tool == "yard":
+		hud.set_hint("Tap the yard to place a thing.")
 	else:
 		hud.set_hint("Tap a wall line to take it down or put it up.")
 
 func _on_build_kind(kind: String) -> void:
 	build_kind = kind
-	build_tool = "floor"
+	if _furn_entry(kind).is_empty():
+		build_tool = "floor"
+	else:
+		build_tool = "furn"
 	hud.set_build_tool(build_tool)
 	hud.set_build_kind(kind)
 	Sfx.play("tap")
-	hud.set_hint("Tap a tile to make it %s." % kind)
+	if build_tool == "floor":
+		hud.set_hint("Tap a tile to make it %s." % kind)
+	else:
+		hud.set_hint("Tap a floor tile to place %s." % kind)
+
+func _on_build_grow(side: String) -> void:
+	if not build_mode:
+		return
+	Sfx.play("tap")
+	_grow_house(side)
+
+## Grow the house by one row or column on the given side. Existing cells keep
+## their place where the side allows it; the floor and the mop state follow.
+func _grow_house(side: String) -> void:
+	if side == "back":
+		if hud != null:
+			hud.set_hint("You can grow front, left or right. Not the back.")
+		return
+	var old_cols := house_cols
+	var old_rows := house_rows
+	var old_house_z := house_z
+	var old_half_w := half_w
+	var old_half_d := half_d
+	# Shifts applied to existing cell indices.
+	var dx := 0
+	var dz := 0
+	var floor_shift_x := 0  # new fx = old fx + floor_shift_x (for existing cells)
+	var floor_shift_z := 0
+	# New floor array built from the old one with a remap.
+	match side:
+		"right":
+			plan["cols"] = old_cols + 1
+		"left":
+			plan["cols"] = old_cols + 1
+			dx = 1
+			floor_shift_x = 1
+		"front":
+			plan["rows"] = old_rows + 1
+		_:
+			hud.set_hint("Pick a side to grow.")
+			return
+
+	# Remap the floor list to the new stride.
+	var new_cols := int(plan.get("cols", old_cols))
+	var new_rows := int(plan.get("rows", old_rows))
+	var old_floor: Array = _floor_list()  # old stride old_cols
+	# Build old lookup by (fx, fz) using old stride.
+	var new_floor: Array = []
+	new_floor.resize(new_cols * new_rows)
+	for i in new_floor.size():
+		new_floor[i] = "wood"
+	for nfx in new_cols:
+		for nfz in new_rows:
+			var ofx := nfx - floor_shift_x
+			var ofz := nfz - floor_shift_z
+			if ofx < 0 or ofx >= old_cols or ofz < 0 or ofz >= old_rows:
+				continue
+			var old_index := ofz * old_cols + ofx
+			if old_index >= 0 and old_index < old_floor.size():
+				new_floor[nfz * new_cols + nfx] = str(old_floor[old_index])
+	plan["floor"] = new_floor
+
+	# Remap inner walls.
+	var v: Array = []
+	for e in plan.get("inner_walls_v", []):
+		if typeof(e) == TYPE_ARRAY and (e as Array).size() >= 2:
+			v.append([int(e[0]) + floor_shift_x, int(e[1]) + floor_shift_z])
+	plan["inner_walls_v"] = v
+	var h: Array = []
+	for e in plan.get("inner_walls_h", []):
+		if typeof(e) == TYPE_ARRAY and (e as Array).size() >= 2:
+			h.append([int(e[0]) + floor_shift_x, int(e[1]) + floor_shift_z])
+	plan["inner_walls_h"] = h
+
+	# Remap furniture cells the same way as the floor, so placed items stay
+	# on the same tiles after the house grows.
+	var furn_list: Variant = plan.get("furniture", [])
+	if typeof(furn_list) == TYPE_ARRAY:
+		var new_furn: Array = []
+		for f in (furn_list as Array):
+			if typeof(f) != TYPE_DICTIONARY:
+				continue
+			var fd: Dictionary = (f as Dictionary).duplicate(true)
+			var nfx := int(fd.get("fx", 0)) + floor_shift_x
+			var nfz := int(fd.get("fz", 0)) + floor_shift_z
+			if nfx < 0 or nfx >= new_cols or nfz < 0 or nfz >= new_rows:
+				continue
+			fd["fx"] = nfx
+			fd["fz"] = nfz
+			new_furn.append(fd)
+		plan["furniture"] = new_furn
+
+	# house_z shift for front/back growth: keep the opposite edge fixed.
+	if side == "front":
+		plan["house_z"] = old_house_z + (TILE_D * 0.5)
+	elif side == "back":
+		plan["house_z"] = old_house_z - (TILE_D * 0.5)
+	else:
+		plan["house_z"] = old_house_z
+
+	# Player bounds follow the house.
+	var b: Array = plan.get("player_bounds", [-21.0, -27.3, 21.0, 21.0])
+	if b.size() >= 4:
+		match side:
+			"front":
+				b[3] = float(b[3]) + (TILE_D * 0.5)
+			"back":
+				b[1] = float(b[1]) - (TILE_D * 0.5)
+			"left":
+				b[0] = float(b[0]) - (TILE_W * 0.5)
+			"right":
+				b[2] = float(b[2]) + (TILE_W * 0.5)
+		plan["player_bounds"] = b
+
+	# Apply plan into vars.
+	_apply_plan()
+	# Shift mop state for moves that change cell indices.
+	if dx != 0 or dz != 0:
+		Save.shift_mopped(dx, dz)
+	# Shift the player so they stay in the same spot relative to the house.
+	# Existing cells stay in place for front/back growth; for left/right they
+	# shift by half a tile, so the player shifts with them.
+	var delta := Vector3.ZERO
+	if side == "left":
+		delta.x = TILE_W * 0.5
+	elif side == "right":
+		delta.x = -TILE_W * 0.5
+	if player != null:
+		player.position += delta
+		player.min_x = player_min.x
+		player.min_z = player_min.y
+		player.max_x = player_max.x
+		player.max_z = player_max.y
+
+	# Rebuild house and grid.
+	_rebuild_house()
+	Save.set_house_plan(plan)
+	if build_mode:
+		_fit_build_camera()
+	hud.set_hint("Grew %s. Tap more or Done." % side)
 
 ## A tap in build mode. The cell comes from the ground point under the finger.
 func _build_tap(screen: Vector2) -> void:
 	var p := _ground_point(screen)
+	# Yard items are placed on the yard grid, not inside the house, so handle
+	# them before the house-bounds check.
+	if build_tool == "yard":
+		_build_yard_tap(_cell_of(p))
+		return
 	var fx := int(floor((p.x + half_w) / TILE_W))
 	var fz := int(floor((p.z - house_z + half_d) / TILE_D))
 	if fx < 0 or fx >= house_cols or fz < 0 or fz >= house_rows:
@@ -913,8 +1419,79 @@ func _build_tap(screen: Vector2) -> void:
 		return
 	if build_tool == "floor":
 		_set_floor_kind(fx, fz, build_kind)
+	elif build_tool == "furn":
+		_build_furn_tap(fx, fz)
+	elif build_tool == "yard":
+		_build_yard_tap(_cell_of(p))
 	else:
 		_tap_edge(fx, fz, p)
+
+## Place or remove a yard prop while in build mode.
+func _build_yard_tap(cell: Vector2i) -> void:
+	if prop_nodes.has(cell):
+		_remove_prop(cell)
+		Sfx.play("remove")
+		hud.set_hint("Removed. Tap to place more.")
+		return
+	if build_prop_id == "" or _entry(build_prop_id).is_empty():
+		hud.set_hint("Pick a thing first.")
+		return
+	if absi(cell.x) > yard_cells or absi(cell.y) > yard_cells:
+		hud.set_hint("Cannot place here.")
+		return
+	if occupied.has(cell):
+		hud.set_hint("Cannot place here.")
+		return
+	if _in_house(cell.x * CELL, cell.y * CELL):
+		hud.set_hint("Cannot place here.")
+		return
+	if _cell_of(player.global_position) == cell:
+		hud.set_hint("Cannot place here.")
+		return
+	if not _can_afford(build_prop_id):
+		var entry := _entry(build_prop_id)
+		hud.set_hint("You need %d points for a %s." % [int(entry.get("cost", 0)), str(entry.get("label", build_prop_id)).to_lower()])
+		return
+	var rot_deg := 0
+	_place_prop(build_prop_id, cell, rot_deg)
+	Save.add_prop(build_prop_id, cell, rot_deg)
+	var cost := int(_entry(build_prop_id).get("cost", 0))
+	if cost > 0:
+		Save.spend(cost, "buy a %s" % build_prop_id)
+		hud.set_points(Save.points())
+	Sfx.play("place")
+	hud.set_hint("%s placed. Tap more or Done." % build_prop_id)
+
+## Place or remove furniture on a floor cell.
+func _build_furn_tap(fx: int, fz: int) -> void:
+	var cell := Vector2i(fx, fz)
+	if furniture_nodes.has(cell):
+		# Remove.
+		var node: Node = furniture_nodes[cell]
+		if node != null:
+			node.queue_free()
+		furniture_nodes.erase(cell)
+		var list: Array = plan.get("furniture", []) if typeof(plan.get("furniture", [])) == TYPE_ARRAY else []
+		for i in range(list.size() - 1, -1, -1):
+			var f: Variant = list[i]
+			if typeof(f) == TYPE_DICTIONARY and int((f as Dictionary).get("fx", -999)) == fx and int((f as Dictionary).get("fz", -999)) == fz:
+				list.remove_at(i)
+		plan["furniture"] = list
+		Save.set_house_plan(plan)
+		Sfx.play("remove")
+		hud.set_hint("Removed. Tap to place more.")
+		return
+	if build_kind == "" or _furn_entry(build_kind).is_empty():
+		hud.set_hint("Pick a furniture item first.")
+		return
+	# Place.
+	_build_furniture(build_kind, fx, fz, 0)
+	var list: Array = plan.get("furniture", []) if typeof(plan.get("furniture", [])) == TYPE_ARRAY else []
+	list.append({"id": build_kind, "fx": fx, "fz": fz, "rot": 0})
+	plan["furniture"] = list
+	Save.set_house_plan(plan)
+	Sfx.play("place")
+	hud.set_hint("%s placed. Tap more or Done." % build_kind.capitalize())
 
 ## The floor of one cell. The plan is saved after every change.
 func _set_floor_kind(fx: int, fz: int, kind: String) -> void:
@@ -1030,6 +1607,79 @@ func _refresh_chores() -> void:
 	if mopping:
 		hud.set_mopping(float(_mopped_count()) / float(maxi(floor_tiles.size(), 1)))
 		hud.set_hint("Walk on the dirty tiles to mop them." if inside else "Go inside the house. Mop the floor.")
+	# Yard chores.
+	if Save.chore_state(WATER_LAWN_CHORE) == "paid":
+		_restore_watered()
+		hud.set_water_done()
+	else:
+		hud.set_water_ready()
+	if Save.chore_state(RAKE_LEAVES_CHORE) == "paid":
+		hud.set_rake_done()
+	else:
+		hud.set_rake_ready()
+	if Save.chore_state(WEED_BEDS_CHORE) == "paid":
+		hud.set_weed_done()
+	else:
+		hud.set_weed_ready()
+	if Save.chore_state(SWEEP_PATH_CHORE) == "paid":
+		hud.set_sweep_done()
+	else:
+		hud.set_sweep_ready()
+	if Save.chore_state(PICK_STICKS_CHORE) == "paid":
+		hud.set_pick_done()
+	else:
+		hud.set_pick_ready()
+	if Save.chore_state(EDGE_LAWN_CHORE) == "paid":
+		hud.set_edge_done()
+	else:
+		hud.set_edge_ready()
+	# House chores.
+	if Save.chore_state(GUTTERS_CHORE) == "paid":
+		hud.set_gutters_done()
+	else:
+		hud.set_gutters_ready()
+	if Save.chore_state(FIRE_CHORE) == "paid":
+		hud.set_fire_done()
+	else:
+		hud.set_fire_ready()
+	if Save.chore_state(REPAIR_CHORE) == "paid":
+		hud.set_repair_done()
+	else:
+		hud.set_repair_ready()
+	if Save.chore_state(TRASH_CHORE) == "paid":
+		hud.set_trash_done()
+	else:
+		hud.set_trash_ready()
+	if Save.chore_state(DISHES_CHORE) == "paid":
+		hud.set_dishes_done()
+	else:
+		hud.set_dishes_ready()
+	if Save.chore_state(SWEEP_FLOOR_CHORE) == "paid":
+		hud.set_sweepfloor_done()
+	else:
+		hud.set_sweepfloor_ready()
+	if Save.chore_state(DUST_CHORE) == "paid":
+		hud.set_dust_done()
+	else:
+		hud.set_dust_ready()
+	if Save.chore_state(MAKE_BED_CHORE) == "paid":
+		hud.set_makebed_done()
+	else:
+		hud.set_makebed_ready()
+	# Simple chores (pet / farm / market).
+	for c in hud.simple_chores:
+		var cid: String = str(c.get("id", ""))
+		if Save.chore_state(cid) == "paid":
+			hud.set_simple_done(cid)
+		else:
+			hud.set_simple_ready(cid)
+	# Garden chores.
+	var garden_pairs := [[PLANT_FLOWERS_CHORE, hud.set_plantflowers_done, hud.set_plantflowers_ready], [WATER_TREES_CHORE, hud.set_watertrees_done, hud.set_watertrees_ready], [COMPOST_PLANTS_CHORE, hud.set_compostplants_done, hud.set_compostplants_ready], [PLANT_VEG_CHORE, hud.set_plantveg_done, hud.set_plantveg_ready], [WATER_VEG_CHORE, hud.set_watervedg_done, hud.set_watervedg_ready], [COMPOST_VEG_CHORE, hud.set_compostveg_done, hud.set_compostveg_ready], [HARVEST_VEG_CHORE, hud.set_harvestveg_done, hud.set_harvestveg_ready], [STORE_VEG_CHORE, hud.set_storeveg_done, hud.set_storeveg_ready], [SELL_VEG_CHORE, hud.set_sellveg_done, hud.set_sellveg_ready], [PLANT_TREE_CHORE, hud.set_planttree_done, hud.set_planttree_ready], [PRUNE_BUSHES_CHORE, hud.set_prunebushes_done, hud.set_prunebushes_ready], [HARVEST_FLOWERS_CHORE, hud.set_harvestflowers_done, hud.set_harvestflowers_ready]]
+	for gp in garden_pairs:
+		if Save.chore_state(gp[0]) == "paid":
+			(gp[1] as Callable).call()
+		else:
+			(gp[2] as Callable).call()
 
 func _lawn_total() -> int:
 	return maxi(lawn_cols * lawn_rows, 1)
@@ -1081,6 +1731,247 @@ func _on_mop_pressed() -> void:
 	hud.set_mopping(float(_mopped_count()) / float(maxi(floor_tiles.size(), 1)))
 	hud.set_hint("Walk on the dirty tiles to mop them." if inside else "Go inside the house. Mop the floor.")
 
+func _stop_busy_chores() -> void:
+	if mowing:
+		mowing = false; player.set_mowing(false); hud.set_mow_ready()
+	if mopping:
+		mopping = false; player.set_mopping(false); hud.set_mop_ready()
+	if watering:
+		watering = false; hud.set_water_ready()
+	if raking:
+		raking = false; hud.set_rake_ready()
+	if weeding:
+		weeding = false; hud.set_weed_ready()
+	if sweeping:
+		sweeping = false; hud.set_sweep_ready()
+	if picking:
+		picking = false; hud.set_pick_ready()
+	if edging:
+		edging = false; hud.set_edge_ready()
+
+func _on_water_pressed() -> void:
+	if Save.chore_state(WATER_LAWN_CHORE) == "paid" or watering:
+		return
+	Sfx.play("tap")
+	_stop_busy_chores()
+	watering = true
+	hud.set_watering(float(_watered_count()) / float(_lawn_total()))
+	hud.set_hint("Walk on the grass to water it.")
+
+func _on_rake_pressed() -> void:
+	if Save.chore_state(RAKE_LEAVES_CHORE) == "paid" or raking:
+		return
+	Sfx.play("tap")
+	_stop_busy_chores()
+	_spawn_leaves()
+	raking = true
+	hud.set_raking(float(_raked_count()) / float(_lawn_total()))
+	hud.set_hint("Walk on the leaves to rake them.")
+
+func _on_weed_pressed() -> void:
+	if Save.chore_state(WEED_BEDS_CHORE) == "paid" or weeding:
+		return
+	Sfx.play("tap")
+	_stop_busy_chores()
+	_spawn_weeds()
+	weeding = true
+	hud.set_weeding(float(Save.weeded_count()) / float(maxi(weed_targets.size(), 1)))
+	hud.set_hint("Tap the weeds to pull them.")
+
+func _on_sweep_pressed() -> void:
+	if Save.chore_state(SWEEP_PATH_CHORE) == "paid" or sweeping:
+		return
+	Sfx.play("tap")
+	_stop_busy_chores()
+	sweeping = true
+	hud.set_sweeping(float(_swept_count()) / float(maxi(_path_cells().size(), 1)))
+	hud.set_hint("Walk on the path to sweep it.")
+
+func _on_pick_pressed() -> void:
+	if Save.chore_state(PICK_STICKS_CHORE) == "paid" or picking:
+		return
+	Sfx.play("tap")
+	_stop_busy_chores()
+	_spawn_sticks()
+	picking = true
+	hud.set_picking(float(Save.sticks_count()) / float(maxi(stick_targets.size(), 1)))
+	hud.set_hint("Tap the sticks to pick them up.")
+
+func _on_edge_pressed() -> void:
+	if Save.chore_state(EDGE_LAWN_CHORE) == "paid" or edging:
+		return
+	Sfx.play("tap")
+	_stop_busy_chores()
+	edging = true
+	hud.set_edging(float(_edged_count()) / float(maxi(_edge_cells().size(), 1)))
+	hud.set_hint("Walk around the edge of the lawn.")
+
+func _instant_chore(chore_id: String, done_cb: Callable, label: String, points: int, spend_points: int) -> void:
+	if Save.chore_state(chore_id) == "paid":
+		return
+	Sfx.play("tap")
+	if spend_points > 0:
+		if not Save.spend(spend_points, label):
+			hud.set_hint("Not enough points.")
+			return
+	Save.set_chore_state(chore_id, "paid")
+	if points > 0:
+		Save.earn(points, label)
+	hud.set_points(Save.points())
+	done_cb.call()
+	hud.popup("+%d" % points if points > 0 else "Done")
+	hud.set_hint(label.capitalize() + " done!")
+	Sfx.play("points")
+
+func _on_gutters_pressed() -> void:
+	if Save.chore_state(GUTTERS_CHORE) == "paid":
+		return
+	Sfx.play("tap")
+	Save.set_chore_state(GUTTERS_CHORE, "paid")
+	Save.earn(YARD_POINTS, "clean gutters")
+	hud.set_points(Save.points())
+	hud.set_gutters_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The gutters are clean!")
+	Sfx.play("points")
+
+func _on_fire_pressed() -> void:
+	if Save.chore_state(FIRE_CHORE) == "paid":
+		return
+	Sfx.play("tap")
+	Save.set_chore_state(FIRE_CHORE, "paid")
+	Save.earn(YARD_POINTS, "put out fire")
+	hud.set_points(Save.points())
+	hud.set_fire_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The fire is out!")
+	Sfx.play("points")
+
+func _on_repair_pressed() -> void:
+	if Save.chore_state(REPAIR_CHORE) == "paid":
+		return
+	Sfx.play("tap")
+	Save.set_chore_state(REPAIR_CHORE, "paid")
+	Save.earn(YARD_POINTS, "repair house")
+	hud.set_points(Save.points())
+	hud.set_repair_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The house is repaired!")
+	Sfx.play("points")
+
+func _on_trash_pressed() -> void:
+	if Save.chore_state(TRASH_CHORE) == "paid":
+		return
+	Sfx.play("tap")
+	Save.set_chore_state(TRASH_CHORE, "paid")
+	Save.earn(YARD_POINTS, "take out trash")
+	hud.set_points(Save.points())
+	hud.set_trash_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The trash is out!")
+	Sfx.play("points")
+
+func _on_dishes_pressed() -> void:
+	if Save.chore_state(DISHES_CHORE) == "paid":
+		return
+	Sfx.play("tap")
+	Save.set_chore_state(DISHES_CHORE, "paid")
+	Save.earn(YARD_POINTS, "wash dishes")
+	hud.set_points(Save.points())
+	hud.set_dishes_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The dishes are clean!")
+	Sfx.play("points")
+
+func _on_sweepfloor_pressed() -> void:
+	if Save.chore_state(SWEEP_FLOOR_CHORE) == "paid":
+		return
+	Sfx.play("tap")
+	Save.set_chore_state(SWEEP_FLOOR_CHORE, "paid")
+	Save.earn(YARD_POINTS, "sweep floor")
+	hud.set_points(Save.points())
+	hud.set_sweepfloor_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The floor is swept!")
+	Sfx.play("points")
+
+func _on_dust_pressed() -> void:
+	if Save.chore_state(DUST_CHORE) == "paid":
+		return
+	Sfx.play("tap")
+	Save.set_chore_state(DUST_CHORE, "paid")
+	Save.earn(YARD_POINTS, "dust furniture")
+	hud.set_points(Save.points())
+	hud.set_dust_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The dust is gone!")
+	Sfx.play("points")
+
+func _on_makebed_pressed() -> void:
+	if Save.chore_state(MAKE_BED_CHORE) == "paid":
+		return
+	Sfx.play("tap")
+	Save.set_chore_state(MAKE_BED_CHORE, "paid")
+	Save.earn(YARD_POINTS, "make the bed")
+	hud.set_points(Save.points())
+	hud.set_makebed_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The bed is made!")
+	Sfx.play("points")
+
+func _on_simple_chore_pressed(id: String) -> void:
+	if Save.chore_state(id) == "paid":
+		return
+	# Determine points and spend.
+	var points := YARD_POINTS
+	var spend := 0
+	var label := id.replace("_", " ")
+	if id.begins_with("buy_"):
+		points = 0
+		spend = 5
+	elif id.begins_with("sell_") or id == "sell_stall":
+		points = YARD_POINTS * 2
+	elif id.begins_with("feed_") or id == "wash_dog" or id == "play_pet" or id == "pet_cat" or id == "clean_litter" or id == "walk_dog" or id == "clean_fish_tank" or id == "shear_sheep" or id == "brush_horse" or id == "collect_manure" or id == "collect_truffles" or id == "collect_eggs" or id == "milk_cow":
+		points = 0
+	Sfx.play("tap")
+	if spend > 0:
+		if not Save.spend(spend, label):
+			hud.set_hint("Not enough points.")
+			return
+	Save.set_chore_state(id, "paid")
+	if points > 0:
+		Save.earn(points, label)
+	hud.set_points(Save.points())
+	hud.set_simple_done(id)
+	hud.popup("+%d" % points if points > 0 else "Done")
+	hud.set_hint(label.capitalize() + " done!")
+	Sfx.play("points")
+
+func _on_plantflowers_pressed() -> void:
+	_instant_chore(PLANT_FLOWERS_CHORE, hud.set_plantflowers_done, "plant flowers", 0, 5)
+func _on_watertrees_pressed() -> void:
+	_instant_chore(WATER_TREES_CHORE, hud.set_watertrees_done, "water trees", YARD_POINTS, 0)
+func _on_compostplants_pressed() -> void:
+	_instant_chore(COMPOST_PLANTS_CHORE, hud.set_compostplants_done, "compost plants", 0, 0)
+func _on_plantveg_pressed() -> void:
+	_instant_chore(PLANT_VEG_CHORE, hud.set_plantveg_done, "plant veg", 0, 5)
+func _on_watervedg_pressed() -> void:
+	_instant_chore(WATER_VEG_CHORE, hud.set_watervedg_done, "water veg", 0, 0)
+func _on_compostveg_pressed() -> void:
+	_instant_chore(COMPOST_VEG_CHORE, hud.set_compostveg_done, "compost veg", 0, 0)
+func _on_harvestveg_pressed() -> void:
+	_instant_chore(HARVEST_VEG_CHORE, hud.set_harvestveg_done, "harvest veg", YARD_POINTS, 0)
+func _on_storeveg_pressed() -> void:
+	_instant_chore(STORE_VEG_CHORE, hud.set_storeveg_done, "store veg", 0, 0)
+func _on_sellveg_pressed() -> void:
+	_instant_chore(SELL_VEG_CHORE, hud.set_sellveg_done, "sell veg", YARD_POINTS * 2, 0)
+func _on_planttree_pressed() -> void:
+	_instant_chore(PLANT_TREE_CHORE, hud.set_planttree_done, "plant a tree", 0, 10)
+func _on_prunebushes_pressed() -> void:
+	_instant_chore(PRUNE_BUSHES_CHORE, hud.set_prunebushes_done, "prune bushes", 0, 0)
+func _on_harvestflowers_pressed() -> void:
+	_instant_chore(HARVEST_FLOWERS_CHORE, hud.set_harvestflowers_done, "harvest flowers", YARD_POINTS, 0)
+
 func _on_windows_pressed() -> void:
 	if Save.chore_state(WINDOWS_CHORE) == "paid" or cleaning:
 		return
@@ -1092,6 +1983,8 @@ func _on_windows_pressed() -> void:
 func _clean_windows() -> void:
 	for win in window_meshes:
 		win.material_override = _material(WINDOW_CLEAN)
+	for i in window_cleaned.size():
+		window_cleaned[i] = true
 
 func _finish_windows() -> void:
 	cleaning = false
@@ -1146,6 +2039,13 @@ func _mopped_count() -> int:
 			count += 1
 	return count
 
+func _windows_cleaned_count() -> int:
+	var count := 0
+	for v in window_cleaned:
+		if bool(v):
+			count += 1
+	return count
+
 func _mop_cell(cell: Vector2i) -> bool:
 	if not _floor_cell_valid(cell):
 		return false
@@ -1174,9 +2074,161 @@ func _on_zoom_pressed(step: float) -> void:
 	flat = clampf(flat, 14.0, 30.0)
 	cam_offset = Vector3(0.0, flat * 0.32, flat)
 
+## Day / night cycle. One day is 5 minutes. Dusk starts at 4 minutes.
+## At 5 minutes it is dark for 5 seconds, then day starts again.
+func _update_day_night(delta: float) -> void:
+	day_timer += delta
+	var cycle := 305.0
+	if day_timer >= cycle:
+		day_timer -= cycle
+		day_count += 1
+		Save.set_day_count(day_count)
+		if hud != null:
+			hud.set_day(day_count, "day")
+		_on_new_day()
+	var darkness := 0.0
+	var phase := "day"
+	if day_timer < 240.0:
+		phase = "day"
+		darkness = 0.0
+	elif day_timer < 300.0:
+		phase = "dusk"
+		darkness = (day_timer - 240.0) / 60.0 * 0.4
+	else:
+		phase = "dark"
+		darkness = 0.4 + ((day_timer - 300.0) / 5.0) * 0.3
+		if darkness > 0.7:
+			darkness = 0.7
+	if phase != day_phase:
+		day_phase = phase
+		if hud != null:
+			hud.set_day(day_count, phase)
+	_apply_day_lighting(darkness)
+
+func _apply_day_lighting(darkness: float) -> void:
+	if environment == null or sun_light == null:
+		return
+	# Dusk goes warm orange / red; night is dark blue but not pitch black.
+	var sun_color: Color
+	var ambient_color: Color
+	var bg_color: Color
+	var ambient_energy: float
+	var sun_energy: float
+	if darkness <= 0.4:
+		var t := darkness / 0.4 if darkness > 0.0 else 0.0
+		sun_color = Color(1.0, 0.97, 0.9).lerp(Color(1.0, 0.5, 0.2), t)
+		ambient_color = Color(0.78, 0.85, 0.95).lerp(Color(0.85, 0.6, 0.45), t)
+		bg_color = Color(0.53, 0.78, 0.93).lerp(Color(0.95, 0.6, 0.4), t)
+		ambient_energy = lerpf(1.0, 0.85, t)
+		sun_energy = lerpf(1.2, 0.9, t)
+	else:
+		var t := (darkness - 0.4) / 0.3
+		if t > 1.0:
+			t = 1.0
+		sun_color = Color(1.0, 0.5, 0.2).lerp(Color(0.6, 0.65, 0.8), t)
+		ambient_color = Color(0.85, 0.6, 0.45).lerp(Color(0.35, 0.4, 0.55), t)
+		bg_color = Color(0.95, 0.6, 0.4).lerp(Color(0.18, 0.22, 0.35), t)
+		ambient_energy = lerpf(0.85, 0.45, t)
+		sun_energy = lerpf(0.9, 0.25, t)
+	environment.ambient_light_color = ambient_color
+	environment.ambient_light_energy = ambient_energy
+	environment.background_color = bg_color
+	sun_light.light_energy = sun_energy
+	sun_light.light_color = sun_color
+	if sky_root != null:
+		sky_root.visible = darkness >= 0.55
+
+# Every chore that comes back each day. The day change puts them all to waiting.
+const DAILY_CHORES := [
+	MOW_CHORE, WINDOWS_CHORE, MOP_CHORE, WATER_LAWN_CHORE, RAKE_LEAVES_CHORE,
+	WEED_BEDS_CHORE, SWEEP_PATH_CHORE, PICK_STICKS_CHORE, EDGE_LAWN_CHORE,
+	GUTTERS_CHORE, FIRE_CHORE, REPAIR_CHORE, TRASH_CHORE, DISHES_CHORE,
+	SWEEP_FLOOR_CHORE, DUST_CHORE, MAKE_BED_CHORE, PLANT_FLOWERS_CHORE,
+	WATER_TREES_CHORE, COMPOST_PLANTS_CHORE, PLANT_VEG_CHORE, WATER_VEG_CHORE,
+	COMPOST_VEG_CHORE, HARVEST_VEG_CHORE, STORE_VEG_CHORE, SELL_VEG_CHORE,
+	PLANT_TREE_CHORE, PRUNE_BUSHES_CHORE, HARVEST_FLOWERS_CHORE,
+]
+
+## Called when the day counter ticks over. The world answers the child: the
+## grass grows back, the windows get dirty and every daily chore comes back.
+func _on_new_day() -> void:
+	# Stop every chore in progress.
+	_stop_busy_chores()
+	cleaning = false
+	if player != null:
+		player.set_mowing(false)
+		player.set_mopping(false)
+	# The yard starts again: no cut tiles, no wet tiles, no leaves, weeds or
+	# sticks left over from the day before.
+	Save.world["lawn"] = []
+	Save.world["mopped"] = []
+	Save.world["watered"] = []
+	Save.world["raked"] = []
+	Save.world["weeded"] = 0
+	Save.world["sticks"] = 0
+	Save.world["swept"] = []
+	Save.world["edged"] = []
+	var ids: Array = DAILY_CHORES.duplicate()
+	if hud != null:
+		for c in hud.simple_chores:
+			ids.append(str(c.get("id", "")))
+	Save.reset_chores(ids)
+	# The world answers the child.
+	_reset_yard_visuals()
+	_restore_floor()
+	for win in window_meshes:
+		win.material_override = _material(WINDOW_DIRTY)
+	for i in window_cleaned.size():
+		window_cleaned[i] = false
+	if hud != null:
+		_refresh_chores()
+		hud.popup("Day %d" % day_count)
+		hud.set_hint("A new day! The chores are back.")
+		Sfx.play("points")
+
+## Put every lawn tile back to tall grass, and take away the leaves, the weeds
+## and the sticks. Called at the start of a new day.
+func _reset_yard_visuals() -> void:
+	for cx in lawn_cols:
+		for cz in lawn_rows:
+			var cell := Vector2i(cx, cz)
+			var tile: MeshInstance3D = lawn_tiles.get(cell)
+			if tile != null:
+				tile.material_override = _material(Color(0.36, 0.66, 0.28))
+			for tuft in lawn_tufts.get(cell, []):
+				tuft.visible = true
+	for cell in lawn_leaves:
+		for leaf in lawn_leaves[cell]:
+			if is_instance_valid(leaf):
+				leaf.queue_free()
+	lawn_leaves.clear()
+	for w in weed_targets:
+		if is_instance_valid(w):
+			w.queue_free()
+	weed_targets.clear()
+	for s in stick_targets:
+		if is_instance_valid(s):
+			s.queue_free()
+	stick_targets.clear()
+
+## Bring the weeds and the sticks back after a reload, minus the ones the child
+## already picked, so a chore can be finished over more than one sitting.
+func _restore_yard_targets() -> void:
+	if Save.chore_state(WEED_BEDS_CHORE) != "paid" and Save.weeded_count() < 8:
+		_spawn_weeds()
+		var picked := mini(Save.weeded_count(), weed_targets.size())
+		for i in picked:
+			weed_targets[weed_targets.size() - 1 - i].visible = false
+	if Save.chore_state(PICK_STICKS_CHORE) != "paid" and Save.sticks_count() < 6:
+		_spawn_sticks()
+		var picked := mini(Save.sticks_count(), stick_targets.size())
+		for i in picked:
+			stick_targets[stick_targets.size() - 1 - i].visible = false
+
 func _process(delta: float) -> void:
 	if player == null or camera == null:
 		return
+	_update_day_night(delta)
 	# In build mode the camera stays still and the child stands still.
 	if build_mode:
 		player.input_vector = Vector2.ZERO
@@ -1202,9 +2254,78 @@ func _process(delta: float) -> void:
 		if _mown_count() >= _lawn_total():
 			_finish_mow()
 
+	if watering:
+		var p := player.global_position
+		var cx := int(floor((p.x - lawn_x) / lawn_cell))
+		var cz := int(floor((p.z - lawn_z) / lawn_cell))
+		var changed := false
+		for step in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			changed = _water_cell(Vector2i(cx, cz) + step) or changed
+		if changed:
+			Sfx.play("mop")
+		if _watered_count() >= _lawn_total():
+			_finish_water()
+
+	if raking:
+		var p := player.global_position
+		var cx := int(floor((p.x - lawn_x) / lawn_cell))
+		var cz := int(floor((p.z - lawn_z) / lawn_cell))
+		var changed := false
+		for step in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			changed = _rake_cell(Vector2i(cx, cz) + step) or changed
+		if changed:
+			Sfx.play("cut")
+		if _raked_count() >= _lawn_total():
+			_finish_rake()
+
+	if sweeping:
+		var p := player.global_position
+		var changed := false
+		for cell in _path_cells():
+			var wx := lawn_x + cell.x * lawn_cell + lawn_cell * 0.5
+			var wz := lawn_z + cell.y * lawn_cell + lawn_cell * 0.5
+			if p.distance_to(Vector3(wx, 0, wz)) <= lawn_cell * 0.9:
+				changed = _sweep_cell(cell) or changed
+		if changed:
+			Sfx.play("mop")
+		if _swept_count() >= _path_cells().size():
+			_finish_sweep()
+
+	if edging:
+		var p := player.global_position
+		var changed := false
+		for cell in _edge_cells():
+			var wx := lawn_x + cell.x * lawn_cell + lawn_cell * 0.5
+			var wz := lawn_z + cell.y * lawn_cell + lawn_cell * 0.5
+			if p.distance_to(Vector3(wx, 0, wz)) <= lawn_cell * 0.9:
+				changed = _edge_cell(cell) or changed
+		if changed:
+			Sfx.play("cut")
+		if _edged_count() >= _edge_cells().size():
+			_finish_edge()
+
 	if cleaning:
 		var p := player.global_position
-		if p.z <= house_z + half_d + 2.15 and absf(p.x) <= half_w + 0.8:
+		var changed := false
+		for i in window_meshes.size():
+			if window_cleaned.size() <= i or window_cleaned[i]:
+				continue
+			var win: MeshInstance3D = window_meshes[i]
+			if win == null:
+				continue
+			if p.distance_to(win.global_position) <= 2.6:
+				window_cleaned[i] = true
+				win.material_override = _material(WINDOW_CLEAN)
+				# A quick wash: the glass pops, so the child sees the change.
+				var t := create_tween()
+				win.scale = Vector3.ONE
+				t.tween_property(win, "scale", Vector3(1.08, 1.08, 1.0), 0.10)
+				t.tween_property(win, "scale", Vector3.ONE, 0.18)
+				Sfx.play("mop")
+				changed = true
+		if changed:
+			hud.set_windows_busy(float(_windows_cleaned_count()) / float(maxi(window_meshes.size(), 1)))
+		if window_meshes.size() > 0 and _windows_cleaned_count() >= window_meshes.size():
 			_finish_windows()
 
 	# Only mop when the child is inside the room, so a tile cannot be mopped
@@ -1286,6 +2407,240 @@ func _finish_mow() -> void:
 	hud.set_mow_done()
 	hud.popup("+%d" % MOW_POINTS)
 	hud.set_hint("The lawn is done!")
+	Sfx.play("points")
+
+# --- yard chore helpers ------------------------------------------------------
+
+func _lawn_count_saved(saved_list: Array) -> int:
+	return saved_list.size()
+
+func _watered_count() -> int:
+	return Save.world["watered"].size()
+
+func _water_cell(cell: Vector2i) -> bool:
+	if cell.x < 0 or cell.x >= lawn_cols or cell.y < 0 or cell.y >= lawn_rows:
+		return false
+	if Save.is_watered(cell):
+		return false
+	Save.set_watered(cell)
+	_wet_tile(cell)
+	hud.set_watering(float(_watered_count()) / float(_lawn_total()))
+	return true
+
+func _wet_tile(cell: Vector2i) -> void:
+	var tile: MeshInstance3D = lawn_tiles.get(cell)
+	if tile != null:
+		tile.material_override = _material(Color(0.35, 0.62, 0.3))
+
+func _restore_watered() -> void:
+	for cx in lawn_cols:
+		for cz in lawn_rows:
+			var cell := Vector2i(cx, cz)
+			if Save.is_watered(cell):
+				_wet_tile(cell)
+
+func _finish_water() -> void:
+	watering = false
+	Save.set_chore_state(WATER_LAWN_CHORE, "paid")
+	Save.earn(YARD_POINTS, "water the lawn")
+	hud.set_points(Save.points())
+	hud.set_water_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The lawn is watered!")
+	Sfx.play("points")
+
+func _raked_count() -> int:
+	return Save.world["raked"].size()
+
+func _rake_cell(cell: Vector2i) -> bool:
+	if cell.x < 0 or cell.x >= lawn_cols or cell.y < 0 or cell.y >= lawn_rows:
+		return false
+	if Save.is_raked(cell):
+		return false
+	Save.set_raked(cell)
+	_clear_leaves(cell)
+	hud.set_raking(float(_raked_count()) / float(_lawn_total()))
+	return true
+
+func _clear_leaves(cell: Vector2i) -> void:
+	for leaf in lawn_leaves.get(cell, []):
+		leaf.visible = false
+
+func _spawn_leaves() -> void:
+	if lawn_leaves.size() > 0:
+		return
+	for cx in lawn_cols:
+		for cz in lawn_rows:
+			var cell := Vector2i(cx, cz)
+			var leaves: Array = []
+			for i in 3:
+				var m := MeshInstance3D.new()
+				var sm := SphereMesh.new()
+				sm.radius = 0.12; sm.height = 0.12
+				m.mesh = sm
+				m.material_override = _material(Color(0.7, 0.5, 0.2))
+				# Leaves sit on the lawn tile itself, not on the world grid.
+				m.position = Vector3(lawn_x + (cx + 0.5) * lawn_cell + randf_range(-1.0, 1.0), 0.08,
+					lawn_z + (cz + 0.5) * lawn_cell + randf_range(-1.0, 1.0))
+				add_child(m)
+				leaves.append(m)
+			lawn_leaves[cell] = leaves
+
+func _finish_rake() -> void:
+	raking = false
+	Save.set_chore_state(RAKE_LEAVES_CHORE, "paid")
+	Save.earn(YARD_POINTS, "rake leaves")
+	hud.set_points(Save.points())
+	hud.set_rake_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The leaves are raked!")
+	Sfx.play("points")
+
+# weed targets
+func _spawn_weeds() -> void:
+	if weed_targets.size() > 0:
+		return
+	for i in 8:
+		var m := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.15; cm.bottom_radius = 0.05; cm.height = 0.4
+		m.mesh = cm
+		m.material_override = _material(Color(0.3, 0.6, 0.2))
+		var cx := randi() % lawn_cols
+		var cz := randi() % lawn_rows
+		m.position = Vector3(lawn_x + (cx + 0.5) * lawn_cell, 0.2, lawn_z + (cz + 0.5) * lawn_cell)
+		m.set_meta("weed", true)
+		add_child(m)
+		weed_targets.append(m)
+
+func _weed_tap(target: Node3D) -> void:
+	if not weeding:
+		return
+	if not weed_targets.has(target):
+		return
+	target.visible = false
+	weed_targets.erase(target)
+	Save.set_weeded(Save.weeded_count() + 1)
+	hud.set_weeding(float(Save.weeded_count()) / float(maxi(8, 1)))
+	Sfx.play("tap")
+	if Save.weeded_count() >= 8:
+		_finish_weed()
+
+func _finish_weed() -> void:
+	weeding = false
+	Save.set_chore_state(WEED_BEDS_CHORE, "paid")
+	Save.earn(YARD_POINTS, "weed beds")
+	hud.set_points(Save.points())
+	hud.set_weed_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The beds are weeded!")
+	Sfx.play("points")
+
+# sweep path
+func _path_cells() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for cx in lawn_cols:
+		cells.append(Vector2i(cx, 0))
+	return cells
+
+func _swept_count() -> int:
+	return Save.world["swept"].size()
+
+func _sweep_cell(cell: Vector2i) -> bool:
+	if Save.is_swept(cell):
+		return false
+	Save.set_swept(cell)
+	hud.set_sweeping(float(_swept_count()) / float(maxi(_path_cells().size(), 1)))
+	return true
+
+func _finish_sweep() -> void:
+	sweeping = false
+	Save.set_chore_state(SWEEP_PATH_CHORE, "paid")
+	Save.earn(YARD_POINTS, "sweep path")
+	hud.set_points(Save.points())
+	hud.set_sweep_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The path is swept!")
+	Sfx.play("points")
+
+# pick sticks
+func _spawn_sticks() -> void:
+	if stick_targets.size() > 0:
+		return
+	for i in 6:
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.6, 0.05, 0.05)
+		m.mesh = bm
+		m.material_override = _material(Color(0.5, 0.35, 0.2))
+		var cx := randi() % lawn_cols
+		var cz := randi() % lawn_rows
+		m.position = Vector3(lawn_x + (cx + 0.5) * lawn_cell, 0.05, lawn_z + (cz + 0.5) * lawn_cell)
+		m.set_meta("stick", true)
+		add_child(m)
+		stick_targets.append(m)
+
+func _stick_tap(target: Node3D) -> void:
+	if not picking:
+		return
+	if not stick_targets.has(target):
+		return
+	target.visible = false
+	stick_targets.erase(target)
+	Save.set_sticks(Save.sticks_count() + 1)
+	hud.set_picking(float(Save.sticks_count()) / float(maxi(6, 1)))
+	Sfx.play("tap")
+	if Save.sticks_count() >= 6:
+		_finish_pick()
+
+func _finish_pick() -> void:
+	picking = false
+	Save.set_chore_state(PICK_STICKS_CHORE, "paid")
+	Save.earn(YARD_POINTS, "pick up sticks")
+	hud.set_points(Save.points())
+	hud.set_pick_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The sticks are gone!")
+	Sfx.play("points")
+
+# edge lawn
+func _edge_cells() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for cx in lawn_cols:
+		cells.append(Vector2i(cx, 0))
+		cells.append(Vector2i(cx, lawn_rows - 1))
+	for cz in lawn_rows:
+		cells.append(Vector2i(0, cz))
+		cells.append(Vector2i(lawn_cols - 1, cz))
+	# dedup
+	var seen := {}
+	var out: Array[Vector2i] = []
+	for c in cells:
+		var key := "%d,%d" % [c.x, c.y]
+		if seen.has(key):
+			continue
+		seen[key] = true
+		out.append(c)
+	return out
+
+func _edged_count() -> int:
+	return Save.world["edged"].size()
+
+func _edge_cell(cell: Vector2i) -> bool:
+	if Save.is_edged(cell):
+		return false
+	Save.set_edged(cell)
+	hud.set_edging(float(_edged_count()) / float(maxi(_edge_cells().size(), 1)))
+	return true
+
+func _finish_edge() -> void:
+	edging = false
+	Save.set_chore_state(EDGE_LAWN_CHORE, "paid")
+	Save.earn(YARD_POINTS, "edge the lawn")
+	hud.set_points(Save.points())
+	hud.set_edge_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The edge is done!")
 	Sfx.play("points")
 
 # --- first day -----------------------------------------------------------
