@@ -720,6 +720,39 @@ func _house_kind_stem(kind: String) -> String:
 		_:
 			return ""
 
+func _chore_icon_stem(name: String) -> String:
+	var n := name.to_lower()
+	if n.contains("mow"): return "lawnmower"
+	if n.contains("water the lawn"): return "watering_can"
+	if n.contains("rake"): return "rake"
+	if n.contains("weed"): return "weed"
+	if n.contains("sweep path"): return "broom"
+	if n.contains("sticks"): return "sticks"
+	if n.contains("edge"): return "edger"
+	if n.contains("plant flowers"): return "flowers"
+	if n.contains("water trees") or n.contains("water veg") or n.contains("water the"): return "watering_can"
+	if n.contains("compost"): return ""
+	if n.contains("plant veg"): return "vegplot"
+	if n.contains("harvest veg"): return "basket"
+	if n.contains("store veg"): return "shed"
+	if n.contains("sell veg"): return "coin"
+	if n.contains("plant a tree") or n.contains("plant tree"): return "tree"
+	if n.contains("prune"): return "pruner"
+	if n.contains("harvest flowers"): return "flowers"
+	if n.contains("window"): return "window"
+	if n.contains("mop"): return "mop"
+	if n.contains("gutter"): return "gutter"
+	if n.contains("fire"): return "fire_extinguisher"
+	if n.contains("repair"): return "hammer"
+	if n.contains("trash"): return "trash_can"
+	if n.contains("dish"): return "dishes"
+	if n.contains("sweep"): return "broom"
+	if n.contains("dust"): return "duster"
+	if n.contains("bed"): return "bed"
+	if n.contains("chicken") or n.contains("egg") or n.contains("feed"): return "chicken"
+	if n.contains("pet") or n.contains("dog"): return "doghouse"
+	return ""
+
 ## The empty screen band between the top cards and the bottom bar, in pixels.
 ## The camera keeps the child inside this band, so the UI never hides him.
 func free_band() -> Vector2:
@@ -1274,6 +1307,15 @@ func _task_row(name: String, state: String, ratio: float, on_start: Callable, co
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	row.custom_minimum_size = Vector2(0, 52)
+	var ticon := _load_icon(_chore_icon_stem(name))
+	if ticon != null:
+		var tir := TextureRect.new()
+		tir.texture = ticon
+		tir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tir.custom_minimum_size = Vector2(36, 36)
+		tir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(tir)
 	var lbl := _label(name, 24)
 	if state == "locked":
 		# Grey says: not now. The reason sits next to it.
