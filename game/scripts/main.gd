@@ -1037,24 +1037,15 @@ func _on_prop_picked(id: String) -> void:
 			if build_tool == "yard":
 				hud.set_hint("Tap a thing, then tap the yard.")
 			return
-		if not _furn_entry(id).is_empty():
-			build_kind = id
-			build_tool = "furn"
-			build_prop_id = ""
-			hud.set_build_category("house")
-		else:
-			build_prop_id = id
-			build_tool = "yard"
-			build_kind = ""
-			hud.set_build_category("yard")
+		# In build mode the yard group is the only path through prop_picked;
+		# furniture comes in through build_kind (house group).
+		build_prop_id = id
+		build_tool = "yard"
+		build_kind = ""
+		hud.set_build_category("yard")
 		hud.set_build_tool(build_tool)
-		if build_tool == "furn":
-			hud.set_build_kind(id)
-		_fit_build_camera(build_tool != "yard")
-		if build_tool == "yard":
-			hud.set_hint("Tap the yard to place %s." % id)
-		else:
-			hud.set_hint("Tap a floor tile to place %s." % id)
+		_fit_build_camera(false)
+		hud.set_hint("Tap the yard to place %s." % id)
 		return
 	if id != "" and deleting:
 		deleting = false

@@ -423,7 +423,7 @@ func build(catalogue: Array) -> void:
 ## told apart by a gap, a bright button and a colour, so a child needs no words.
 func _build_bar_row(catalogue: Array) -> VBoxContainer:
 	var panel := VBoxContainer.new()
-	panel.add_theme_constant_override("separation", 8)
+	panel.add_theme_constant_override("separation", 6)
 	panel.visible = false
 	panel.anchor_left = 0.0
 	panel.anchor_right = 1.0
@@ -431,8 +431,8 @@ func _build_bar_row(catalogue: Array) -> VBoxContainer:
 	panel.anchor_bottom = 1.0
 	panel.offset_left = 24.0
 	panel.offset_right = -24.0
-	panel.offset_top = -178.0
-	panel.offset_bottom = -18.0
+	panel.offset_top = -132.0
+	panel.offset_bottom = -12.0
 	add_child(panel)
 
 	# Top row: House, Yard, the grow buttons (house only) and Done.
