@@ -48,6 +48,7 @@ signal build_pressed
 signal build_done_pressed
 signal build_tool_pressed(tool: String)
 signal build_kind_pressed(kind: String)
+signal build_category_pressed(category: String)
 signal build_grow_pressed(side: String)
 
 const CoinIcon := preload("res://scripts/coin_icon.gd")
@@ -146,7 +147,7 @@ var _delete_button: Button
 var _turn_button: Button
 var _home_button: Button
 var _build_button: Button
-var _build_bar: HBoxContainer
+var _build_bar: VBoxContainer
 var _me_button: Button
 var _day_label: Label
 var _day_dot: ColorRect
@@ -155,6 +156,14 @@ var _zoom_in: Button
 var _zoom_out: Button
 var _build_tools := {}
 var _build_kinds := {}
+var _build_cat := {}
+var _build_grow: HBoxContainer
+var _build_options: HBoxContainer
+var _build_scroll: ScrollContainer
+var _house_opts: Array[Button] = []
+var _yard_opts := {}
+var _yard_cost := {}
+var build_category := "house"
 var build_mode_on := false
 
 const INK := Color(0.16, 0.13, 0.1)
@@ -340,7 +349,7 @@ func build(catalogue: Array) -> void:
 	_pin(_me_button, 1.0, 0.0, -204.0, 240.0, -24.0, 292.0)
 	add_child(_me_button)
 
-	_build_bar = _build_bar_row()
+	_build_bar = _build_bar_row(catalogue)
 
 	# Thumb stick, bottom left.
 	joystick = preload("res://scripts/joystick.gd").new()
@@ -396,34 +405,6 @@ func build(catalogue: Array) -> void:
 			b.add_child(price)
 			_card_cost[id] = cost
 
-	# Furniture items, also placeable in build mode.
-	var furn_items := [
-		{"id": "table", "label": "Table", "color": Color(0.7, 0.5, 0.3)},
-		{"id": "chair", "label": "Chair", "color": Color(0.75, 0.55, 0.35)},
-		{"id": "lamp", "label": "Lamp", "color": Color(0.98, 0.86, 0.45)},
-		{"id": "rug", "label": "Rug", "color": Color(0.62, 0.72, 0.86)},
-		{"id": "bed", "label": "Bed", "color": Color(0.85, 0.75, 0.6)},
-		{"id": "couch", "label": "Couch", "color": Color(0.5, 0.4, 0.7)},
-		{"id": "desk", "label": "Desk", "color": Color(0.6, 0.45, 0.3)},
-		{"id": "fireplace", "label": "Fireplace", "color": Color(0.7, 0.3, 0.2)},
-		{"id": "dining", "label": "Dining", "color": Color(0.7, 0.5, 0.3)},
-	]
-	for item in furn_items:
-		var id := str(item.get("id", ""))
-		var label_text := str(item.get("label", id))
-		var b := _button(label_text, 20, Color(0.97, 0.94, 0.84))
-		b.custom_minimum_size = Vector2(112, 130)
-		b.button_down.connect(_on_card_down.bind(id))
-		b.button_up.connect(_on_card_up.bind(id))
-		var swatch := ColorRect.new()
-		swatch.color = item.get("color", Color.WHITE)
-		swatch.position = Vector2(30, 10)
-		swatch.size = Vector2(52, 52)
-		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(swatch)
-		_palette.add_child(b)
-		_cards[id] = b
-
 	# Zoom, bottom right.
 	var zoom_in := _button("+", 40, CARD)
 	zoom_in.pressed.connect(func() -> void: zoom_pressed.emit(-1.0))
@@ -437,51 +418,161 @@ func build(catalogue: Array) -> void:
 	add_child(zoom_out)
 	_zoom_out = zoom_out
 
-## The bar that shows only in build mode: tool, floor kind and Done.
-func _build_bar_row() -> HBoxContainer:
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 10)
-	bar.visible = false
-	bar.anchor_top = 1.0
-	bar.anchor_bottom = 1.0
-	bar.anchor_left = 0.0
-	bar.anchor_right = 1.0
-	bar.offset_left = 24.0
-	bar.offset_right = -24.0
-	bar.offset_top = -104.0
-	bar.offset_bottom = -18.0
-	bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(bar)
+## The bar that shows only in build mode. It has two groups, **House first**
+## and then Yard, the options of the chosen group, and Done. The two groups are
+## told apart by a gap, a bright button and a colour, so a child needs no words.
+func _build_bar_row(catalogue: Array) -> VBoxContainer:
+	var panel := VBoxContainer.new()
+	panel.add_theme_constant_override("separation", 8)
+	panel.visible = false
+	panel.anchor_left = 0.0
+	panel.anchor_right = 1.0
+	panel.anchor_top = 1.0
+	panel.anchor_bottom = 1.0
+	panel.offset_left = 24.0
+	panel.offset_right = -24.0
+	panel.offset_top = -178.0
+	panel.offset_bottom = -18.0
+	add_child(panel)
 
-	for tool in ["floor", "wall", "furn", "yard"]:
-		var b := _button(tool.capitalize(), 24, CARD)
-		b.custom_minimum_size = Vector2(120, 0)
+	# Top row: House, Yard, the grow buttons (house only) and Done.
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	panel.add_child(top)
+
+	_build_cat["house"] = _button("House", 24, AMBER)
+	_build_cat["yard"] = _button("Yard", 24, CARD)
+	for key in ["house", "yard"]:
+		var b: Button = _build_cat[key]
+		b.custom_minimum_size = Vector2(150, 0)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func() -> void: build_tool_pressed.emit(str(tool)))
-		bar.add_child(b)
-		_build_tools[str(tool)] = b
+		b.pressed.connect(func() -> void: build_category_pressed.emit(str(key)))
+		top.add_child(b)
 
-	for kind in ["wood", "stone", "carpet", "table", "chair", "lamp", "rug", "bed", "couch", "desk", "fireplace", "dining"]:
-		var b := _button(kind.capitalize(), 24, CARD)
-		b.custom_minimum_size = Vector2(120, 0)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func() -> void: build_kind_pressed.emit(str(kind)))
-		bar.add_child(b)
-		_build_kinds[str(kind)] = b
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(gap)
 
+	_build_grow = HBoxContainer.new()
+	_build_grow.add_theme_constant_override("separation", 8)
+	top.add_child(_build_grow)
 	for side in ["front", "left", "right"]:
 		var gb := _button(side.capitalize(), 20, CARD)
-		gb.custom_minimum_size = Vector2(92, 0)
-		gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gb.custom_minimum_size = Vector2(94, 0)
 		gb.pressed.connect(func() -> void: build_grow_pressed.emit(str(side)))
-		bar.add_child(gb)
+		_build_grow.add_child(gb)
 
 	var done := _button("Done", 28, GOOD.lerp(CARD, 0.2))
 	done.custom_minimum_size = Vector2(140, 0)
-	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	done.pressed.connect(func() -> void: build_done_pressed.emit())
-	bar.add_child(done)
-	return bar
+	top.add_child(done)
+
+	# The options of the chosen group, in a row that scrolls sideways.
+	_build_scroll = ScrollContainer.new()
+	_build_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_build_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_build_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(_build_scroll)
+
+	_build_options = HBoxContainer.new()
+	_build_options.add_theme_constant_override("separation", 8)
+	_build_scroll.add_child(_build_options)
+
+	# House options: the floor and the wall tools, the three floors, then the
+	# furniture. Each one carries its own colour, so it reads as an icon.
+	for tool in ["floor", "wall"]:
+		var b := _button(tool.capitalize(), 22, CARD)
+		b.custom_minimum_size = Vector2(118, 0)
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void: build_tool_pressed.emit(str(tool)))
+		_build_options.add_child(b)
+		_build_tools[str(tool)] = b
+		_house_opts.append(b)
+
+	var kinds := {
+		"wood": Color(0.86, 0.79, 0.66),
+		"stone": Color(0.84, 0.84, 0.82),
+		"carpet": Color(0.62, 0.72, 0.86),
+		"table": Color(0.82, 0.72, 0.6),
+		"chair": Color(0.85, 0.75, 0.62),
+		"lamp": Color(0.98, 0.9, 0.65),
+		"rug": Color(0.72, 0.8, 0.9),
+		"bed": Color(0.9, 0.84, 0.74),
+		"couch": Color(0.66, 0.6, 0.82),
+		"desk": Color(0.76, 0.66, 0.55),
+		"fireplace": Color(0.82, 0.55, 0.48),
+		"dining": Color(0.82, 0.72, 0.6),
+	}
+	for kind in kinds:
+		var b := _button(str(kind).capitalize(), 22, kinds[kind])
+		b.custom_minimum_size = Vector2(118, 0)
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		b.set_meta("bg", kinds[kind])
+		b.pressed.connect(func() -> void: build_kind_pressed.emit(str(kind)))
+		_build_options.add_child(b)
+		_build_kinds[str(kind)] = b
+		_house_opts.append(b)
+
+	# Yard options: the same things as the item row, each on its own colour.
+	for item in catalogue:
+		var id := str(item.get("id", ""))
+		var base: Color = item.get("color", Color.WHITE)
+		var bg := base.lerp(Color(1, 1, 1), 0.55)
+		var b := _button(str(item.get("label", id)), 20, bg)
+		b.custom_minimum_size = Vector2(122, 0)
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		b.set_meta("bg", bg)
+		b.pressed.connect(func() -> void: _on_prop_pressed(str(id)))
+		var cost := int(item.get("cost", 0))
+		if cost > 0:
+			var price := HBoxContainer.new()
+			price.alignment = BoxContainer.ALIGNMENT_CENTER
+			price.add_theme_constant_override("separation", 3)
+			price.position = Vector2(10, 52)
+			price.size = Vector2(100, 24)
+			price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			price.add_child(CoinIcon.new(10.0))
+			var amount := _label(str(cost), 18)
+			amount.add_theme_constant_override("outline_size", 0)
+			amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			price.add_child(amount)
+			b.add_child(price)
+			_yard_cost[id] = cost
+		_build_options.add_child(b)
+		_yard_opts[id] = b
+		b.visible = false
+
+	return panel
+
+## Show one group of build options and brighten its button. House comes first.
+func set_build_category(category: String) -> void:
+	if not _build_cat.has(category):
+		return
+	build_category = category
+	for key in _build_cat:
+		var b: Button = _build_cat[key]
+		var bg := AMBER if str(key) == category else CARD
+		b.add_theme_stylebox_override("normal", _style(bg))
+		b.add_theme_stylebox_override("hover", _style(bg))
+	for b in _house_opts:
+		b.visible = category == "house"
+	for id in _yard_opts:
+		var yb: Button = _yard_opts[id]
+		yb.visible = category == "yard"
+	if _build_grow != null:
+		_build_grow.visible = category == "house"
+	if _build_scroll != null:
+		_build_scroll.scroll_horizontal = 0
+	_paint_build_options()
+
+## The chosen yard thing is bright, the same way in both rows.
+func _paint_build_options() -> void:
+	for id in _yard_opts:
+		var b: Button = _yard_opts[id]
+		var base: Color = b.get_meta("bg", CARD)
+		var bg := AMBER if str(id) == _chosen else base
+		b.add_theme_stylebox_override("normal", _style(bg))
+		b.add_theme_stylebox_override("hover", _style(bg.lightened(0.1)))
 
 ## Hide the play controls and show the build bar, or the other way round.
 func set_build_mode(on: bool) -> void:
@@ -491,7 +582,8 @@ func set_build_mode(on: bool) -> void:
 	if _me_button != null:
 		_me_button.visible = true
 	_progress_bg.visible = false
-	_scroll.visible = on
+	# In build mode the bar carries the yard thing row, so the play row hides.
+	_scroll.visible = not on
 	joystick.visible = not on
 	_delete_button.visible = not on
 	_home_button.visible = not on
@@ -502,6 +594,8 @@ func set_build_mode(on: bool) -> void:
 		_zoom_out.visible = not on
 	if on:
 		_turn_button.visible = false
+		_chosen = ""
+		_paint_cards()
 	_build_bar.visible = on
 
 ## One tool is bright, the other one is plain.
@@ -515,14 +609,9 @@ func set_build_tool(tool: String) -> void:
 ## The chosen floor kind is bright. The kinds also show their colour when a
 ## floor tool is on.
 func set_build_kind(kind: String) -> void:
-	var colours := {
-		"wood": Color(0.86, 0.79, 0.66),
-		"stone": Color(0.84, 0.84, 0.82),
-		"carpet": Color(0.62, 0.72, 0.86),
-	}
 	for key in _build_kinds:
 		var b: Button = _build_kinds[key]
-		var plain: Color = colours.get(str(key), CARD)
+		var plain: Color = b.get_meta("bg", CARD)
 		var bg := AMBER if str(key) == kind else plain
 		b.add_theme_stylebox_override("normal", _style(bg))
 		b.add_theme_stylebox_override("hover", _style(bg.lightened(0.1)))
@@ -572,6 +661,7 @@ func _paint_cards() -> void:
 		b.add_theme_stylebox_override("normal", _style(bg))
 		b.add_theme_stylebox_override("hover", _style(bg))
 		b.add_theme_stylebox_override("pressed", _style(bg.darkened(0.12)))
+	_paint_build_options()
 
 func is_deleting() -> bool:
 	return _delete_button != null and _delete_button.text == "Done"
@@ -601,6 +691,10 @@ func _refresh_locks() -> void:
 		var card: Button = _cards.get(id)
 		if card != null:
 			card.modulate = Color(0.62, 0.62, 0.62) if int(_card_cost[id]) > _points_now else Color.WHITE
+	for id in _yard_cost:
+		var yb: Button = _yard_opts.get(id)
+		if yb != null:
+			yb.modulate = Color(0.62, 0.62, 0.62) if int(_yard_cost[id]) > _points_now else Color.WHITE
 
 func set_hint(text: String) -> void:
 	_hint.text = text

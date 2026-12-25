@@ -602,6 +602,8 @@ func _build_house() -> void:
 	door_shape.shape = door_box
 	door_body.add_child(door_shape)
 	house_front.add_child(door_body)
+	# Keep a door the child left open, also after a build edit.
+	_apply_door_state(door_open)
 
 	# Roof hides with the front.
 	house_roof = Node3D.new()
@@ -880,6 +882,7 @@ func _build_hud() -> void:
 		hud.register_simple_chore(sc[0], sc[1], sc[2])
 	hud.build_tool_pressed.connect(_on_build_tool)
 	hud.build_kind_pressed.connect(_on_build_kind)
+	hud.build_category_pressed.connect(_on_build_category)
 	hud.build_grow_pressed.connect(_on_build_grow)
 	hud.set_points(Save.points())
 	hud.set_hint("Pick a thing. Tap the yard.")
@@ -1029,15 +1032,21 @@ func _on_prop_picked(id: String) -> void:
 	Sfx.play("tap")
 	if build_mode:
 		if id == "":
+			# A second tap on the same card stops placing it.
+			build_prop_id = ""
+			if build_tool == "yard":
+				hud.set_hint("Tap a thing, then tap the yard.")
 			return
 		if not _furn_entry(id).is_empty():
 			build_kind = id
 			build_tool = "furn"
 			build_prop_id = ""
+			hud.set_build_category("house")
 		else:
 			build_prop_id = id
 			build_tool = "yard"
 			build_kind = ""
+			hud.set_build_category("yard")
 		hud.set_build_tool(build_tool)
 		if build_tool == "furn":
 			hud.set_build_kind(id)
@@ -1259,6 +1268,17 @@ func _toggle_door() -> void:
 	else:
 		hud.set_hint("Pick a thing. Tap the yard.")
 
+## Put the door leaf and its block box in one state at once, with no tween.
+## A build edit builds the door again, so the state is put back each time.
+func _apply_door_state(open: bool) -> void:
+	door_open = open
+	if door_pivot != null:
+		door_pivot.rotation.y = deg_to_rad(95.0) if open else 0.0
+	if door_body != null and door_body.get_child_count() > 0:
+		var shape := door_body.get_child(0) as CollisionShape3D
+		if shape != null:
+			shape.set_deferred("disabled", open)
+
 # --- build mode ----------------------------------------------------------
 
 func _on_build_pressed() -> void:
@@ -1292,6 +1312,8 @@ func _on_build_pressed() -> void:
 	build_tool = "floor"
 	build_kind = "wood"
 	hud.set_build_mode(true)
+	# The house group comes first, as the child asks for it most.
+	hud.set_build_category("house")
 	hud.set_build_tool(build_tool)
 	hud.set_build_kind(build_kind)
 	hud.set_hint("Tap a tile to change the floor.")
@@ -1302,6 +1324,10 @@ func _exit_build() -> void:
 	if not build_mode:
 		return
 	build_mode = false
+	# A new wall may stand where the child is. Move him off it first.
+	_unstick_player()
+	var pp := player.global_position
+	inside = pp.z < house_z + half_d - 0.05 and absf(pp.x) < half_w + 0.2
 	house_roof.visible = not inside
 	house_front.visible = not inside
 	if grid_node != null:
@@ -1312,7 +1338,13 @@ func _exit_build() -> void:
 	camera.position = player.global_position + cam_offset
 	camera.look_at(player.global_position + Vector3(0, 1, 0))
 	_refresh_chores()
-	hud.set_hint("Pick a thing. Tap the yard.")
+	if inside:
+		# The door leaf hides with the front wall, so a shut door would be an
+		# unseen wall. Leave the door open, so the child can walk out.
+		_apply_door_state(true)
+		hud.set_hint("Walk out of the door.")
+	else:
+		hud.set_hint("Pick a thing. Tap the yard.")
 	Sfx.play("tap")
 
 ## Look straight down at the whole house. The view is flat (orthographic),
@@ -1337,6 +1369,27 @@ func _fit_build_camera(house_view: bool = true) -> void:
 		var centre := Vector3(cx, 0.0, cz)
 		camera.position = centre + Vector3(0.0, 32.0, 32.0)
 		camera.look_at(centre, Vector3.UP)
+
+## Switch the build bar between the House group and the Yard group.
+func _on_build_category(category: String) -> void:
+	if not build_mode:
+		return
+	Sfx.play("tap")
+	hud.set_build_category(category)
+	if category == "yard":
+		build_tool = "yard"
+		build_prop_id = ""
+		hud.set_build_tool(build_tool)
+		hud.set_hint("Tap a thing, then tap the yard.")
+		_fit_build_camera(false)
+		return
+	build_prop_id = ""
+	build_kind = "wood"
+	build_tool = "floor"
+	hud.set_build_tool(build_tool)
+	hud.set_build_kind(build_kind)
+	hud.set_hint("Tap a tile to change the floor.")
+	_fit_build_camera(true)
 
 func _on_build_tool(tool: String) -> void:
 	build_tool = tool
@@ -1662,6 +1715,48 @@ func _toggle_wall(key: String, i: int, j: int) -> void:
 	Save.set_house_plan(plan)
 	Sfx.play("place")
 	hud.set_hint("Wall up. Tap the line to take it down.")
+
+## True when a point sits on a wall: the child would be stuck inside it.
+func _on_a_wall(p: Vector3) -> bool:
+	var lx := p.x + half_w
+	var lz := p.z - house_z + half_d
+	for e in plan.get("inner_walls_v", []):
+		if typeof(e) != TYPE_ARRAY or (e as Array).size() < 2:
+			continue
+		var iv := int(e[0])
+		var jv := int(e[1])
+		if absf(lx - iv * TILE_W) < 0.55 and lz > jv * TILE_D - 0.5 and lz < (jv + 1) * TILE_D + 0.5:
+			return true
+	for e in plan.get("inner_walls_h", []):
+		if typeof(e) != TYPE_ARRAY or (e as Array).size() < 2:
+			continue
+		var ih := int(e[0])
+		var jh := int(e[1])
+		if absf(lz - jh * TILE_D) < 0.55 and lx > ih * TILE_W - 0.5 and lx < (ih + 1) * TILE_W + 0.5:
+			return true
+	return false
+
+## A new wall can stand where the child is. Move the child to the nearest free
+## floor cell, so no edit traps him in a wall.
+func _unstick_player() -> void:
+	if player == null:
+		return
+	var p := player.global_position
+	if not _on_a_wall(p):
+		return
+	var best := p
+	var best_d := 1e20
+	for fx in house_cols:
+		for fz in house_rows:
+			var c := Vector3(-half_w + (fx + 0.5) * TILE_W, p.y, house_z - half_d + (fz + 0.5) * TILE_D)
+			if _on_a_wall(c):
+				continue
+			var d := p.distance_to(c)
+			if d < best_d:
+				best_d = d
+				best = c
+	if best_d < 1e19:
+		player.global_position = best
 
 ## Build the house again from the plan after an edit.
 func _rebuild_house() -> void:

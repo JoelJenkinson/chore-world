@@ -17,11 +17,11 @@ that costs points, three home layouts, and a build mode for the house.
 
 - GitHub: `https://github.com/JoelJenkinson/chore-world.git`, branch `main`.
 - Godot 4.8 stable, GDScript, **Compatibility** renderer (OpenGL ES 3.0).
-- Last slice: 0.17.0 (audit of every built chore, in `docs/chore-audit.md`. Fixed: the sweep path is now a real paved strip in front of the lawn, the lawn edge is a visible strip, wet grass is much darker, weeds grow on two visible soil beds, sticks are bigger, and compost, pruning and picking leave a mark on the plant).
+- Last slice: 0.18.0 (the build bar is split into a **House** group, open first, and a **Yard** group; the duplicate furniture cards are gone from the item row; and the bug that locked the child inside after a build edit is fixed: the door stays open while the child is inside and a new wall pushes him off).
 - The folder `game/` is the Godot project. Open **`game/project.godot`** in the
   editor, not the repo root.
 - A public download page lives in `site/` and is served at
-  `https://chore-world-download-f6oelf.freebuff.site`. It now serves 0.17.0. It is
+  `https://chore-world-download-f6oelf.freebuff.site`. It now serves 0.18.0. It is
   a test build, not a store release. Do not publish from it unless asked.
 
 Two people push to `main`. Pull before you build, and keep the work small.
@@ -123,7 +123,11 @@ Full detail: [house-build-mode.md](house-build-mode.md) §6.
   (set on first use).
 - Play freezes: no chore cards, no item row, no thumb stick. The camera looks
   straight down at the house. The roof and the front wall hide. Grid lines show.
-- Bottom bar: **Floor**, **Wall**, **Wood**, **Stone**, **Carpet**, **Done**.
+- Bottom bar, two groups. **House** is open first: **Floor**, **Wall**, **Wood**,
+  **Stone**, **Carpet**, then the furniture. **Yard** shows the 20 yard things.
+  The grow buttons and **Done** are on the top row. The play item row hides.
+- On **Done** the door is left open while the child is inside, so an edit never
+  locks him in. A new wall on the child moves him to the nearest free tile.
 - Floor: pick a kind, tap a tile. Wall: pick **Wall**, tap a grid step. The
   nearest of the four edges of the tapped cell flips. Outer walls and the front
   wall with the door cannot change.

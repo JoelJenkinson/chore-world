@@ -54,6 +54,8 @@ headless only (not yet seen on the tablet), `[ ]` not done.
 | 18g | Build mode, add a room: grow one row or column, camera and yard follow | The next build step | [~] |
 | 18h | Build mode open to the child (no parent PIN gate) | A child may edit the home | [x] |
 | 18i | Day / night cycle: 5-min day, dusk at 4 min, 5s dark, day counter | The world has a day | [~] |
+| 18j | Build bar split into two groups: House first (floor, wall, furniture), then Yard | One row of options, no long list of words | [~] |
+| 18k | After a build edit the child can walk out: the door stays open while he is inside | A shut, hidden door locks the child in | [~] |
 | 19 | Grass grows back over days, windows get dirty again | The world answers the child | [~] |
 | 19a | Window cleaning: go to each window one by one; cleaning animations | The world answers the child | [~] |
 | 20 | Shop with padlocks, points prices, "Spend 30 points?" | Points must have a use | [~] |
@@ -83,6 +85,12 @@ The shop is the bottom row of cards. A coin and a number on a card is its price.
 A card the child cannot pay for yet is grey. A paid thing asks "Spend 30
 points?" first, nothing is spent until the child taps Yes, and then a red
 "-30" floats up. (Done in 0.13.0 and 0.15.0, seen headless only.)
+
+**0.18.0** split the build bar into a **House** group (floor, wall, wood,
+stone, carpet, furniture) and a **Yard** group (the 20 yard things), with House
+open first. The furniture cards that were listed twice in the item row are gone.
+A child who is inside during a build edit now always gets an open door to walk
+out of. Checked headless only.
 
 A chore that needs a thing the child does not have is grey in the Tasks list.
 The price of that thing shows next to it as a coin and a number, with no words.

@@ -206,6 +206,41 @@ That merge also carries the plot keys (`lawn`, `starter`, `player_bounds`,
 was edited in build mode keeps the old plot values. Clear `world["house"]` (or
 start a new home) to pick up file changes.
 
+### Two groups in the build bar (0.18.0)
+
+The bar was one long row of 19 buttons, so the yard things and the house things
+sat side by side. It now has **two groups**:
+
+- **House** (open first): Floor, Wall, Wood, Stone, Carpet, then Table, Chair,
+  Lamp, Rug, Bed, Couch, Desk, Fireplace and Dining. The grow buttons
+  (Front, Left, Right) sit on the top row next to Done.
+- **Yard**: the same 20 things as the item row, each card in its own colour. A
+  plain tap picks the thing; the camera pulls back to the whole yard.
+
+The two groups are told apart by a gap on the top row and a bright button. The
+item row at the bottom of the play screen hides in build mode, so there is one
+row of things at a time. Every option carries its colour, so the bar reads like
+icons and not like a list of words.
+
+The item row used to hold the furniture cards a second time (Table, Chair and
+Lamp appeared twice, once as a yard thing and once as furniture). The second
+copy is gone: furniture lives in the House group only.
+
+### Leaving the house after a build edit (0.18.0, bug fix)
+
+Joel found that after an edit the child inside the house could not get out. Two
+things caused it:
+
+1. Every edit builds the door again, and the new door was always shut. An open
+   door became a shut one.
+2. The door leaf hides with the front wall while the child is inside, so the
+   child saw an open gap and a shut door he could not tap.
+
+Fixes: the door state is put back after every rebuild (`_apply_door_state`), and
+on **Done** the door is left open when the child is inside, with the hint "Walk
+out of the door." A new wall that stands on the child moves him to the nearest
+free floor tile (`_unstick_player`).
+
 ### Gaps in build mode, still open
 
 | Gap | Effect | Fix |
@@ -232,5 +267,7 @@ May the child use build mode too? Start with adult only.
 | 4 | Floor edit: tap a tile, pick Wood, Stone or Carpet, save | [x] |
 | 5 | Wall edit: tap an edge to add or take down a wall; block boxes follow | [x] |
 | 6 | Add a room: grow one row or column on a chosen side; yard and camera limits follow | [~] (built 0.8.2, headless tested) |
+| 6a | Build bar split into House and Yard groups; House group first | [~] (0.18.0, headless tested) |
+| 6b | The child can walk out of the house after an edit (door left open) | [~] (0.18.0, headless tested) |
 | 7 | Save and load `world["house"]` (edited plan from build mode) | partly: save and load are in, a grown room is not |
 | 8 | (Later, optional) Draw a plan in Tiled; converter `tools/tiled_to_house.py` to `house.json` | [ ] |
