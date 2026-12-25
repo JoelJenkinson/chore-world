@@ -198,6 +198,10 @@ var cleaning := false
 var mopping := false
 # Yard chores (category 1).
 var watering := false
+# Watering the trees, bushes and flowers: walk to each plant with the can.
+var watering_plants := false
+var plants_watered := {}
+const PLANT_IDS := ["tree", "bush", "flowers"]
 var raking := false
 var weeding := false
 var sweeping := false
@@ -210,6 +214,9 @@ var floor_tiles := {}
 var floor_clean := {}
 var furniture_nodes := {}
 var prop_nodes := {}
+# The prop id that stands on each cell, so a chore can ask for a tree or a
+# chicken without looking inside the 3D scene.
+var prop_ids := {}
 var window_meshes: Array[MeshInstance3D] = []
 var window_cleaned: Array = []
 # The chosen home layout (data/house.json) and the numbers taken from it.
@@ -899,6 +906,9 @@ func _place_prop(id: String, cell: Vector2i, rot_deg := 0) -> void:
 	add_child(prop)
 	occupied[cell] = true
 	prop_nodes[cell] = prop
+	prop_ids[cell] = id
+	# A new tree or chicken can open a closed chore.
+	_refresh_chore_locks()
 
 ## Buy a thing that costs points, then place it. Called after the child says
 ## Yes to "Spend 30 points?".
@@ -918,8 +928,10 @@ func _remove_prop(cell: Vector2i) -> void:
 	if prop != null:
 		prop.queue_free()
 	prop_nodes.erase(cell)
+	prop_ids.erase(cell)
 	occupied.erase(cell)
 	Save.remove_prop(cell)
+	_refresh_chore_locks()
 
 func _load_saved_props() -> void:
 	for p in Save.world["props"]:
@@ -1680,6 +1692,46 @@ func _refresh_chores() -> void:
 			(gp[1] as Callable).call()
 		else:
 			(gp[2] as Callable).call()
+	_refresh_chore_locks()
+
+## Tell the task list which chores are closed, and why. A chore that needs a
+## plant or an animal is closed until that thing stands in the yard.
+func _refresh_chore_locks() -> void:
+	if hud == null:
+		return
+	hud.set_chore_locks(_chore_locks())
+
+func _chore_locks() -> Dictionary:
+	var have := {}
+	for cell in prop_ids:
+		have[str(prop_ids[cell])] = true
+	var locks := {}
+	# Garden: the plant must stand in the yard first. A tree also does for
+	# the flower bed, because both are watered with the same can.
+	if not (have.has("tree") or have.has("bush") or have.has("flowers")):
+		locks["Water trees"] = "Plant a tree first"
+	if not have.has("bush"):
+		locks["Prune bushes"] = "Plant a bush first"
+	if not have.has("flowers"):
+		locks["Harvest flowers"] = "Plant flowers first"
+	# Pets and farm animals. Only the chicken is for sale so far.
+	var animal_chores := {
+		"dog": ["Feed the dog", "Wash the dog", "Walk the dog", "Play with pet"],
+		"cat": ["Feed the cat", "Pet the cat", "Clean litter"],
+		"fish": ["Feed the fish", "Clean fish tank"],
+		"chicken": ["Feed chickens", "Collect eggs", "Sell eggs"],
+		"cow": ["Feed cows", "Milk cow", "Sell milk"],
+		"sheep": ["Feed sheep", "Shear sheep", "Sell wool"],
+		"pig": ["Feed pig", "Collect truffles"],
+		"horse": ["Feed horse", "Brush horse"],
+	}
+	for animal in animal_chores:
+		if have.has(animal):
+			continue
+		var reason := "Buy a %s first" % animal if animal == "chicken" else "No %s yet" % animal
+		for name in animal_chores[animal]:
+			locks[str(name)] = reason
+	return locks
 
 func _lawn_total() -> int:
 	return maxi(lawn_cols * lawn_rows, 1)
@@ -1732,6 +1784,12 @@ func _on_mop_pressed() -> void:
 	hud.set_hint("Walk on the dirty tiles to mop them." if inside else "Go inside the house. Mop the floor.")
 
 func _stop_busy_chores() -> void:
+	if watering_plants:
+		watering_plants = false
+		if player != null:
+			player.set_watering(false)
+		if hud != null:
+			hud.set_watertrees_ready()
 	if mowing:
 		mowing = false; player.set_mowing(false); hud.set_mow_ready()
 	if mopping:
@@ -1949,8 +2007,72 @@ func _on_simple_chore_pressed(id: String) -> void:
 
 func _on_plantflowers_pressed() -> void:
 	_instant_chore(PLANT_FLOWERS_CHORE, hud.set_plantflowers_done, "plant flowers", 0, 5)
+## Water the plants: pick up the can, then walk to each tree, bush and flower
+## bed. Each plant goes a darker green and a little shake shows the water.
 func _on_watertrees_pressed() -> void:
-	_instant_chore(WATER_TREES_CHORE, hud.set_watertrees_done, "water trees", YARD_POINTS, 0)
+	if Save.chore_state(WATER_TREES_CHORE) == "paid" or watering_plants:
+		return
+	var cells := _plant_cells()
+	if cells.is_empty():
+		Sfx.play("tap")
+		hud.set_hint("Plant a tree, a bush or flowers first.")
+		return
+	Sfx.play("tap")
+	_stop_busy_chores()
+	watering_plants = true
+	player.set_watering(true)
+	hud.set_watertrees_busy(float(plants_watered.size()) / float(cells.size()))
+	hud.set_hint("Walk to the plants and water them.")
+
+## Every cell that holds a tree, a bush or a flower bed.
+func _plant_cells() -> Array:
+	var cells: Array = []
+	for cell in prop_ids:
+		if PLANT_IDS.has(str(prop_ids[cell])):
+			cells.append(cell)
+	cells.sort()
+	return cells
+
+func _water_plant_look(node: Node3D) -> void:
+	if node == null:
+		return
+	var t := create_tween()
+	node.scale = Vector3.ONE
+	t.tween_property(node, "scale", Vector3(1.06, 0.94, 1.06), 0.10)
+	t.tween_property(node, "scale", Vector3.ONE, 0.20)
+	for child in node.get_children():
+		var mesh := child as MeshInstance3D
+		if mesh == null:
+			continue
+		var mat := mesh.material_override as StandardMaterial3D
+		if mat == null:
+			continue
+		if not mesh.has_meta("dry_color"):
+			mesh.set_meta("dry_color", mat.albedo_color)
+		mesh.material_override = _material((mesh.get_meta("dry_color") as Color).darkened(0.16))
+
+## Put the plants back to their dry look, at the start of a new day.
+func _restore_plant_looks() -> void:
+	for cell in prop_nodes:
+		var node: Node = prop_nodes[cell]
+		if node == null:
+			continue
+		for child in node.get_children():
+			var mesh := child as MeshInstance3D
+			if mesh != null and mesh.has_meta("dry_color"):
+				mesh.material_override = _material(mesh.get_meta("dry_color"))
+
+func _finish_plant_water() -> void:
+	watering_plants = false
+	if player != null:
+		player.set_watering(false)
+	Save.set_chore_state(WATER_TREES_CHORE, "paid")
+	Save.earn(YARD_POINTS, "water the plants")
+	hud.set_points(Save.points())
+	hud.set_watertrees_done()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("The plants have had a drink!")
+	Sfx.play("points")
 func _on_compostplants_pressed() -> void:
 	_instant_chore(COMPOST_PLANTS_CHORE, hud.set_compostplants_done, "compost plants", 0, 0)
 func _on_plantveg_pressed() -> void:
@@ -2168,6 +2290,8 @@ func _on_new_day() -> void:
 	Save.world["sticks"] = 0
 	Save.world["swept"] = []
 	Save.world["edged"] = []
+	plants_watered.clear()
+	_restore_plant_looks()
 	var ids: Array = DAILY_CHORES.duplicate()
 	if hud != null:
 		for c in hud.simple_chores:
@@ -2265,6 +2389,26 @@ func _process(delta: float) -> void:
 			Sfx.play("mop")
 		if _watered_count() >= _lawn_total():
 			_finish_water()
+
+	if watering_plants:
+		var pp := player.global_position
+		var cells := _plant_cells()
+		var changed := false
+		for cell in cells:
+			if plants_watered.has(cell):
+				continue
+			var node: Node3D = prop_nodes.get(cell)
+			if node == null:
+				continue
+			if pp.distance_to(node.global_position) <= 2.6:
+				plants_watered[cell] = true
+				_water_plant_look(node)
+				changed = true
+		if changed:
+			Sfx.play("mop")
+			hud.set_watertrees_busy(float(plants_watered.size()) / float(maxi(cells.size(), 1)))
+		if not cells.is_empty() and plants_watered.size() >= cells.size():
+			_finish_plant_water()
 
 	if raking:
 		var p := player.global_position

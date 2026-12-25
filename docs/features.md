@@ -57,6 +57,8 @@ headless only (not yet seen on the tablet), `[ ]` not done.
 | 19 | Grass grows back over days, windows get dirty again | The world answers the child | [~] |
 | 19a | Window cleaning: go to each window one by one; cleaning animations | The world answers the child | [~] |
 | 20 | Shop with padlocks, points prices, "Spend 30 points?" | Points must have a use | [~] |
+| 20a | Grey out a chore that needs a thing not yet owned, with a short reason | A child must not stare at a dead button | [~] |
+| 20b | Every chore has a real action in the world (`docs/chore-actions.md`) | A tap that pays out is not a game | [ ] |
 | 21 | Free starter clothes: 3 tops, 3 bottoms, 3 hair styles | The child owns something at once | [~] |
 | 22 | Grow the garden: plant a seed, it grows one stage a day | Daily chores need something alive | [ ] |
 | 23 | One pet (a chicken), feed it, it lays an egg | The daily habit | [ ] |
@@ -80,6 +82,15 @@ The shop is the bottom row of cards. A padlock sits on a card that costs more
 points than the child has. A paid thing asks "Spend 30 points?" first, and
 nothing is spent until the child taps Yes. (Done in 0.13.0, seen headless
 only.)
+
+A chore that needs a thing the child does not have is grey in the Tasks list
+and shows the reason: "Buy a chicken first", "Plant a bush first". Placing the
+thing opens the chore. (Done in 0.14.0, seen headless only.)
+
+**Water trees** is the first garden chore with a real action: the child holds a
+watering can, walks to each tree, bush or flower bed, and the plant turns dark
+green and shakes. The other chores are still buttons. The plan for each one is
+in [chore-actions.md](chore-actions.md).
 
 ### P1b.1 — Yard chores
 

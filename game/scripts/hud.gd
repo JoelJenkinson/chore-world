@@ -57,6 +57,9 @@ var _tasks_button: Button
 var _tasks_panel: Control
 var _tasks_body: VBoxContainer
 var _tasks_count: Label
+# Chores the child cannot do yet: name -> short reason. The row is grey and
+# has no Start button.
+var _locks := {}
 var _mow_state := "ready"
 var _mow_ratio := 0.0
 var _win_state := "ready"
@@ -708,6 +711,8 @@ func set_plantflowers_ready() -> void:
 	_plantflowers_state = "ready"; _refresh_tasks_panel()
 func set_plantflowers_done() -> void:
 	_plantflowers_state = "done"; _refresh_tasks_panel()
+func set_watertrees_busy(ratio: float) -> void:
+	_watertrees_state = "busy"; _watertrees_ratio = ratio; _refresh_tasks_panel()
 func set_watertrees_ready() -> void:
 	_watertrees_state = "ready"; _refresh_tasks_panel()
 func set_watertrees_done() -> void:
@@ -950,10 +955,13 @@ func _fill_tasks() -> void:
 		for r in rows:
 			var row: Array = r
 			var state := str(row[1])
+			var reason := str(_locks.get(str(row[0]), ""))
+			if reason != "" and state != "done":
+				state = "locked"
 			total += 1
 			if state == "done":
 				done += 1
-			_tasks_body.add_child(_task_row(str(row[0]), state, float(row[2]), row[3]))
+			_tasks_body.add_child(_task_row(str(row[0]), state, float(row[2]), row[3], reason))
 	if _tasks_count != null:
 		_tasks_count.text = "%d of %d done" % [done, total]
 
@@ -1034,13 +1042,23 @@ func _group_header(text: String) -> Control:
 	l.add_theme_color_override("font_color", Color(0.45, 0.32, 0.16))
 	return l
 
+## Tell the list which chores are not open yet, and why. The reason is short
+## and says what the child needs first, for example "Buy a chicken first".
+func set_chore_locks(map: Dictionary) -> void:
+	_locks = map.duplicate()
+	_refresh_tasks_panel()
+
 ## One chore: the name, its state, a bar while it runs, and a Start button.
 ## Rows are tall enough for a child's finger.
-func _task_row(name: String, state: String, ratio: float, on_start: Callable) -> Control:
+func _task_row(name: String, state: String, ratio: float, on_start: Callable, reason := "") -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	row.custom_minimum_size = Vector2(0, 52)
 	var lbl := _label(name, 24)
+	if state == "locked":
+		# Grey says: not now. The reason sits next to it.
+		lbl.add_theme_color_override("font_color", Color(0.55, 0.52, 0.47))
+		lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0))
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(lbl)
@@ -1063,8 +1081,12 @@ func _task_row(name: String, state: String, ratio: float, on_start: Callable) ->
 	elif state == "done":
 		status_text = "Well done!"
 		status_color = GOOD.darkened(0.2)
+	elif state == "locked":
+		status_text = reason if reason != "" else "Not yet"
+		status_color = Color(0.55, 0.52, 0.47)
 	status.text = status_text
-	status.custom_minimum_size = Vector2(150, 0)
+	status.add_theme_font_size_override("font_size", 18 if state == "locked" else 22)
+	status.custom_minimum_size = Vector2(210 if state == "locked" else 150, 0)
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	status.add_theme_font_size_override("font_size", 22)
 	status.add_theme_color_override("font_color", status_color)

@@ -13,8 +13,10 @@ var max_x := 21.0
 var max_z := 21.0
 var mowing := false
 var mopping := false
+var watering := false
 var _mower: Node3D
 var _mop: Node3D
+var _can: Node3D
 var _arms: Array[Node3D] = []
 var visual: Node3D
 var _avatar: Dictionary = {}
@@ -44,6 +46,16 @@ func _ready() -> void:
 	_prop_part(_mop, _box_mesh(Vector3(0.55, 0.12, 0.4)), Color(0.82, 0.85, 0.9), Vector3(0, -0.25, 0))
 	_mop.visible = false
 	add_child(_mop)
+
+	# The watering can, held out in front so the child can see it.
+	_can = Node3D.new()
+	_can.position = Vector3(0.34, 0.52, 0.5)
+	_can.rotation_degrees = Vector3(-35, 0, 0)
+	_prop_part(_can, _box_mesh(Vector3(0.3, 0.3, 0.26)), Color(0.42, 0.62, 0.85), Vector3.ZERO)
+	_prop_part(_can, _box_mesh(Vector3(0.07, 0.07, 0.3)), Color(0.7, 0.74, 0.8), Vector3(0, 0.02, 0.26))
+	_prop_part(_can, _box_mesh(Vector3(0.05, 0.22, 0.05)), Color(0.7, 0.74, 0.8), Vector3(0, 0.2, -0.2))
+	_can.visible = false
+	add_child(_can)
 
 func _box_mesh(size: Vector3) -> Mesh:
 	var b := BoxMesh.new()
@@ -110,9 +122,14 @@ func set_mopping(on: bool) -> void:
 	_mop.visible = on
 	_move_arms()
 
+func set_watering(on: bool) -> void:
+	watering = on
+	_can.visible = on
+	_move_arms()
+
 func _move_arms() -> void:
 	for arm in _arms:
-		arm.position.z = 0.22 if mowing or mopping else 0.0
+		arm.position.z = 0.22 if mowing or mopping or watering else 0.0
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():

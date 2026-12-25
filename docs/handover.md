@@ -17,12 +17,11 @@ that costs points, three home layouts, and a build mode for the house.
 
 - GitHub: `https://github.com/JoelJenkinson/chore-world.git`, branch `main`.
 - Godot 4.8 stable, GDScript, **Compatibility** renderer (OpenGL ES 3.0).
-- Last slice: 0.13.0 (the shop: a padlock on each card that costs more than the child has, and a "Spend 30 points?" question before any points go; the task list box now always fits a phone in landscape).
+- Last slice: 0.14.0 (chores that need a thing the child has not bought are grey in the Tasks list with a short reason; "Water trees" is a real action now: the child holds a watering can and walks to each plant. The plan for every other chore is in `docs/chore-actions.md`).
 - The folder `game/` is the Godot project. Open **`game/project.godot`** in the
   editor, not the repo root.
 - A public download page lives in `site/` and is served at
-  `https://chore-world-download-f6oelf.freebuff.site`. It now serves 0.13.0, and
-  `web/index.html` on it is the playable browser build. It is
+  `https://chore-world-download-f6oelf.freebuff.site`. It now serves 0.14.0. It is
   a test build, not a store release. Do not publish from it unless asked.
 
 Two people push to `main`. Pull before you build, and keep the work small.
