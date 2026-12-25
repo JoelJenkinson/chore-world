@@ -5,6 +5,8 @@ extends Control
 signal avatar_changed(avatar: Dictionary)
 signal closed
 
+const CoinIcon := preload("res://scripts/coin_icon.gd")
+
 var _avatar: Dictionary = {}
 var _category := "hair"
 var _char_root: Node3D
@@ -230,11 +232,18 @@ func _build_item_list(cat: String) -> void:
 
 		var owned := Save.is_owned(id)
 		var cost := int(item.get("cost", 0))
-		var lock := Label.new()
 		if not owned and cost > 0:
-			lock.text = "🔒 %d" % cost
-			lock.add_theme_font_size_override("font_size", 20)
-			row.add_child(lock)
+			# The price is a coin and a number, the same as everywhere else.
+			var price := HBoxContainer.new()
+			price.add_theme_constant_override("separation", 4)
+			price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			price.add_child(CoinIcon.new(12.0))
+			var amount := Label.new()
+			amount.text = str(cost)
+			amount.add_theme_font_size_override("font_size", 20)
+			amount.add_theme_color_override("font_color", Color(0.12, 0.10, 0.08))
+			price.add_child(amount)
+			row.add_child(price)
 
 		var btn := Button.new()
 		var current_id := str(_avatar.get(_cat_key(cat), ""))
@@ -391,6 +400,7 @@ func _confirm_buy(cat: String, id: String, cost: int, key: String) -> void:
 			_emit_change()
 			_refresh_points()
 			_show_category(_category)
+			_flash_spend(cost)
 		overlay.queue_free())
 	row.add_child(yes)
 
@@ -399,6 +409,24 @@ func _confirm_buy(cat: String, id: String, cost: int, key: String) -> void:
 	no.custom_minimum_size = Vector2(100, 44)
 	no.pressed.connect(func() -> void: overlay.queue_free())
 	row.add_child(no)
+
+## The red "-30" that floats up when points are spent, like the green "+10".
+func _flash_spend(amount: int) -> void:
+	var lbl := Label.new()
+	lbl.text = "-%d" % amount
+	lbl.add_theme_font_size_override("font_size", 54)
+	lbl.add_theme_color_override("font_color", Color(0.86, 0.22, 0.2))
+	lbl.add_theme_color_override("font_outline_color", Color(1, 1, 1, 0.9))
+	lbl.add_theme_constant_override("outline_size", 6)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.size = Vector2(200, 80)
+	lbl.position = Vector2(size.x * 0.5 - 100.0, size.y * 0.5 - 200.0)
+	add_child(lbl)
+	var t := create_tween()
+	t.tween_property(lbl, "position:y", lbl.position.y - 90.0, 1.2)
+	t.parallel().tween_property(lbl, "modulate:a", 0.0, 1.2)
+	t.tween_callback(lbl.queue_free)
 
 func _emit_change() -> void:
 	avatar_changed.emit(_avatar.duplicate(true))

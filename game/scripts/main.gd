@@ -918,6 +918,7 @@ func _buy_and_place(id: String, cell: Vector2i, rot_deg: int, cost: int) -> void
 	_place_prop(id, cell, rot_deg)
 	Save.add_prop(id, cell, rot_deg)
 	hud.set_points(Save.points())
+	hud.popup_spend(cost)
 	hud.set_hint("Placed. Tap again for more.")
 	Sfx.play("place")
 	if ghost != null:
@@ -1707,13 +1708,14 @@ func _chore_locks() -> Dictionary:
 		have[str(prop_ids[cell])] = true
 	var locks := {}
 	# Garden: the plant must stand in the yard first. A tree also does for
-	# the flower bed, because both are watered with the same can.
+	# the flower bed, because both are watered with the same can. The value is
+	# the price of the plant, or 0 when the plant is free.
 	if not (have.has("tree") or have.has("bush") or have.has("flowers")):
-		locks["Water trees"] = "Plant a tree first"
+		locks["Water trees"] = int(_entry("tree").get("cost", 0))
 	if not have.has("bush"):
-		locks["Prune bushes"] = "Plant a bush first"
+		locks["Prune bushes"] = int(_entry("bush").get("cost", 0))
 	if not have.has("flowers"):
-		locks["Harvest flowers"] = "Plant flowers first"
+		locks["Harvest flowers"] = int(_entry("flowers").get("cost", 0))
 	# Pets and farm animals. Only the chicken is for sale so far.
 	var animal_chores := {
 		"dog": ["Feed the dog", "Wash the dog", "Walk the dog", "Play with pet"],
@@ -1728,9 +1730,9 @@ func _chore_locks() -> Dictionary:
 	for animal in animal_chores:
 		if have.has(animal):
 			continue
-		var reason := "Buy a %s first" % animal if animal == "chicken" else "No %s yet" % animal
+		var price := int(_entry(animal).get("cost", 0))
 		for name in animal_chores[animal]:
-			locks[str(name)] = reason
+			locks[str(name)] = price
 	return locks
 
 func _lawn_total() -> int:
@@ -1876,6 +1878,8 @@ func _instant_chore(chore_id: String, done_cb: Callable, label: String, points: 
 	if points > 0:
 		Save.earn(points, label)
 	hud.set_points(Save.points())
+	if spend_points > 0:
+		hud.popup_spend(spend_points)
 	done_cb.call()
 	hud.popup("+%d" % points if points > 0 else "Done")
 	hud.set_hint(label.capitalize() + " done!")
@@ -2000,6 +2004,8 @@ func _on_simple_chore_pressed(id: String) -> void:
 	if points > 0:
 		Save.earn(points, label)
 	hud.set_points(Save.points())
+	if spend > 0:
+		hud.popup_spend(spend)
 	hud.set_simple_done(id)
 	hud.popup("+%d" % points if points > 0 else "Done")
 	hud.set_hint(label.capitalize() + " done!")

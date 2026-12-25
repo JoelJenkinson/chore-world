@@ -50,9 +50,11 @@ signal build_tool_pressed(tool: String)
 signal build_kind_pressed(kind: String)
 signal build_grow_pressed(side: String)
 
+const CoinIcon := preload("res://scripts/coin_icon.gd")
+
 var joystick: Control
 var _points_label: Label
-var _coin: ColorRect
+var _coin: Control
 var _tasks_button: Button
 var _tasks_panel: Control
 var _tasks_body: VBoxContainer
@@ -128,12 +130,12 @@ var _progress_bg: ColorRect
 var _progress_fill: ColorRect
 var _hint: Label
 var _popup: Label
+var _popup_spend: Label
 var _palette: HBoxContainer
 var _progress_width := 586.0
 var _scroll: ScrollContainer
 var _cards := {}
 var _card_cost := {}
-var _card_lock := {}
 var _points_now := 0
 var _spend_overlay: Control
 var _chosen := ""
@@ -219,11 +221,8 @@ func build(catalogue: Array) -> void:
 	_pin(badge, 0.0, 0.0, 24.0, 16.0, 284.0, 100.0)
 	add_child(badge)
 
-	_coin = ColorRect.new()
-	_coin.color = Color(0.96, 0.78, 0.25)
-	_coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_coin = CoinIcon.new(24.0)
 	_coin.position = Vector2(16, 18)
-	_coin.size = Vector2(48, 48)
 	badge.add_child(_coin)
 
 	_points_label = _label("0", 44)
@@ -301,6 +300,14 @@ func build(catalogue: Array) -> void:
 	_pin(_popup, 0.5, 0.4, -90.0, -45.0, 90.0, 45.0)
 	add_child(_popup)
 
+	# The same float in red for money that goes out: "-30".
+	_popup_spend = _label("", 64, Color(0.86, 0.22, 0.2))
+	_popup_spend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_popup_spend.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_popup_spend.modulate.a = 0.0
+	_pin(_popup_spend, 0.5, 0.4, 60.0, 40.0, 280.0, 130.0)
+	add_child(_popup_spend)
+
 	# Remove button, top right. One tap turns remove mode on, a second tap
 	# turns it off again.
 	_delete_button = _button("Remove", 30, CARD)
@@ -360,8 +367,6 @@ func build(catalogue: Array) -> void:
 		var id := str(item.get("id", ""))
 		var label_text := str(item.get("label", id))
 		var cost := int(item.get("cost", 0))
-		if cost > 0:
-			label_text += " %d" % cost
 		var b := _button(label_text, 20, Color(0.97, 0.94, 0.84))
 		b.custom_minimum_size = Vector2(112, 130)
 		# A short tap picks the thing. A sideways drag moves the row.
@@ -376,16 +381,19 @@ func build(catalogue: Array) -> void:
 		_palette.add_child(b)
 		_cards[id] = b
 		if cost > 0:
-			# A padlock says: this card costs points. It goes when the child
-			# has enough points, so the shop is never a mystery.
-			var lock := _label("🔒", 26)
-			lock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			lock.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			lock.position = Vector2(30, 12)
-			lock.size = Vector2(52, 52)
-			lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(lock)
-			_card_lock[id] = lock
+			# A coin and a number say the price. No words needed.
+			var price := HBoxContainer.new()
+			price.alignment = BoxContainer.ALIGNMENT_CENTER
+			price.add_theme_constant_override("separation", 4)
+			price.position = Vector2(6, 94)
+			price.size = Vector2(100, 30)
+			price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			price.add_child(CoinIcon.new(13.0))
+			var amount := _label(str(cost), 22)
+			amount.add_theme_constant_override("outline_size", 0)
+			amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			price.add_child(amount)
+			b.add_child(price)
 			_card_cost[id] = cost
 
 	# Furniture items, also placeable in build mode.
@@ -587,12 +595,12 @@ func set_points(value: int) -> void:
 	_points_label.text = str(value)
 	_refresh_locks()
 
-## Show a padlock on each card that costs more than the child has.
+## A card the child cannot pay for yet is grey, so the price still reads.
 func _refresh_locks() -> void:
-	for id in _card_lock:
-		var lock: Label = _card_lock[id]
-		if lock != null:
-			lock.visible = int(_card_cost.get(id, 0)) > _points_now
+	for id in _card_cost:
+		var card: Button = _cards.get(id)
+		if card != null:
+			card.modulate = Color(0.62, 0.62, 0.62) if int(_card_cost[id]) > _points_now else Color.WHITE
 
 func set_hint(text: String) -> void:
 	_hint.text = text
@@ -955,13 +963,13 @@ func _fill_tasks() -> void:
 		for r in rows:
 			var row: Array = r
 			var state := str(row[1])
-			var reason := str(_locks.get(str(row[0]), ""))
-			if reason != "" and state != "done":
+			var cost := int(_locks.get(str(row[0]), 0))
+			if _locks.has(str(row[0])) and state != "done":
 				state = "locked"
 			total += 1
 			if state == "done":
 				done += 1
-			_tasks_body.add_child(_task_row(str(row[0]), state, float(row[2]), row[3], reason))
+			_tasks_body.add_child(_task_row(str(row[0]), state, float(row[2]), row[3], cost))
 	if _tasks_count != null:
 		_tasks_count.text = "%d of %d done" % [done, total]
 
@@ -1042,15 +1050,15 @@ func _group_header(text: String) -> Control:
 	l.add_theme_color_override("font_color", Color(0.45, 0.32, 0.16))
 	return l
 
-## Tell the list which chores are not open yet, and why. The reason is short
-## and says what the child needs first, for example "Buy a chicken first".
+## Tell the list which chores are not open yet. The value is the price of the
+## thing the child needs, in points, or 0 when the thing costs nothing.
 func set_chore_locks(map: Dictionary) -> void:
 	_locks = map.duplicate()
 	_refresh_tasks_panel()
 
 ## One chore: the name, its state, a bar while it runs, and a Start button.
 ## Rows are tall enough for a child's finger.
-func _task_row(name: String, state: String, ratio: float, on_start: Callable, reason := "") -> Control:
+func _task_row(name: String, state: String, ratio: float, on_start: Callable, cost := 0) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	row.custom_minimum_size = Vector2(0, 52)
@@ -1062,6 +1070,21 @@ func _task_row(name: String, state: String, ratio: float, on_start: Callable, re
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(lbl)
+	if state == "locked":
+		# Only the price shows, as a coin and a number. No words.
+		if cost > 0:
+			var price := HBoxContainer.new()
+			price.alignment = BoxContainer.ALIGNMENT_END
+			price.custom_minimum_size = Vector2(210, 0)
+			price.add_theme_constant_override("separation", 5)
+			price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			price.add_child(CoinIcon.new(13.0))
+			var amount := _label(str(cost), 22, Color(0.55, 0.52, 0.47))
+			amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			amount.add_theme_constant_override("outline_size", 0)
+			price.add_child(amount)
+			row.add_child(price)
+		return row
 	if state == "busy":
 		var bar := ProgressBar.new()
 		bar.min_value = 0.0
@@ -1081,12 +1104,9 @@ func _task_row(name: String, state: String, ratio: float, on_start: Callable, re
 	elif state == "done":
 		status_text = "Well done!"
 		status_color = GOOD.darkened(0.2)
-	elif state == "locked":
-		status_text = reason if reason != "" else "Not yet"
-		status_color = Color(0.55, 0.52, 0.47)
 	status.text = status_text
-	status.add_theme_font_size_override("font_size", 18 if state == "locked" else 22)
-	status.custom_minimum_size = Vector2(210 if state == "locked" else 150, 0)
+	status.add_theme_font_size_override("font_size", 22)
+	status.custom_minimum_size = Vector2(150, 0)
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	status.add_theme_font_size_override("font_size", 22)
 	status.add_theme_color_override("font_color", status_color)
@@ -1265,6 +1285,15 @@ func popup(text: String) -> void:
 	var tween := create_tween()
 	tween.tween_property(_popup, "position:y", 200.0, 1.2)
 	tween.parallel().tween_property(_popup, "modulate:a", 0.0, 1.2)
+
+## Points spent float up in red, the same way points earned float up in green.
+func popup_spend(amount: int) -> void:
+	_popup_spend.text = "-%d" % amount
+	_popup_spend.modulate.a = 1.0
+	_popup_spend.position.y = 280
+	var tween := create_tween()
+	tween.tween_property(_popup_spend, "position:y", 220.0, 1.2)
+	tween.parallel().tween_property(_popup_spend, "modulate:a", 0.0, 1.2)
 
 ## The shop question: "Spend 30 points?" The child says Yes or No. Nothing
 ## is spent until Yes is tapped.

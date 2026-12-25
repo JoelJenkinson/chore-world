@@ -57,7 +57,7 @@ headless only (not yet seen on the tablet), `[ ]` not done.
 | 19 | Grass grows back over days, windows get dirty again | The world answers the child | [~] |
 | 19a | Window cleaning: go to each window one by one; cleaning animations | The world answers the child | [~] |
 | 20 | Shop with padlocks, points prices, "Spend 30 points?" | Points must have a use | [~] |
-| 20a | Grey out a chore that needs a thing not yet owned, with a short reason | A child must not stare at a dead button | [~] |
+| 20a | Grey out a chore that needs a thing not yet owned, and show the price in coins | A child must not stare at a dead button | [~] |
 | 20b | Every chore has a real action in the world (`docs/chore-actions.md`) | A tap that pays out is not a game | [ ] |
 | 21 | Free starter clothes: 3 tops, 3 bottoms, 3 hair styles | The child owns something at once | [~] |
 | 22 | Grow the garden: plant a seed, it grows one stage a day | Daily chores need something alive | [ ] |
@@ -78,14 +78,20 @@ A new day puts every daily chore back to waiting. The lawn grows back, the
 windows get dirty, the floor gets dirty and the weeds and sticks come back.
 (Done in 0.12.0.)
 
-The shop is the bottom row of cards. A padlock sits on a card that costs more
-points than the child has. A paid thing asks "Spend 30 points?" first, and
-nothing is spent until the child taps Yes. (Done in 0.13.0, seen headless
+The shop is the bottom row of cards. A coin and a number on a card is its price.
+A card the child cannot pay for yet is grey. A paid thing asks "Spend 30
+points?" first, nothing is spent until the child taps Yes, and then a red
+"-30" floats up. (Done in 0.13.0 and 0.15.0, seen headless only.)
+
+A chore that needs a thing the child does not have is grey in the Tasks list.
+The price of that thing shows next to it as a coin and a number, with no words.
+Placing the thing opens the chore. (Done in 0.14.0 and 0.15.0, seen headless
 only.)
 
-A chore that needs a thing the child does not have is grey in the Tasks list
-and shows the reason: "Buy a chicken first", "Plant a bush first". Placing the
-thing opens the chore. (Done in 0.14.0, seen headless only.)
+The coin icon is one drawing in `game/scripts/coin_icon.gd`, used in the points
+badge, the shop cards, the clothes shop and the grey chore rows. Points that go
+out float up in red as "-30", the same way points earned float up in green.
+(Done in 0.15.0.)
 
 **Water trees** is the first garden chore with a real action: the child holds a
 watering can, walks to each tree, bush or flower bed, and the plant turns dark
