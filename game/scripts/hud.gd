@@ -670,11 +670,17 @@ func _load_icon(stem: String) -> Texture2D:
 	if _icon_cache.has(stem):
 		return _icon_cache[stem]
 	var path := "res://icons/" + stem + ".png"
-	var img := Image.new()
-	var err := img.load(path)
 	var tex: Texture2D = null
-	if err == OK:
-		tex = ImageTexture.create_from_image(img)
+	# In an exported build the source .png is not shipped; only the imported
+	# texture is. load() resolves to that imported resource in both editor and
+	# export, so try it first. Fall back to reading the raw file (editor only).
+	var res := load(path)
+	if res is Texture2D:
+		tex = res
+	if tex == null:
+		var img := Image.new()
+		if img.load(path) == OK:
+			tex = ImageTexture.create_from_image(img)
 	_icon_cache[stem] = tex
 	return tex
 
