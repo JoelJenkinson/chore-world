@@ -381,12 +381,24 @@ func build(catalogue: Array) -> void:
 		# A short tap picks the thing. A sideways drag moves the row.
 		b.button_down.connect(_on_card_down.bind(id))
 		b.button_up.connect(_on_card_up.bind(id))
-		var swatch := ColorRect.new()
-		swatch.color = item.get("color", Color.WHITE)
-		swatch.position = Vector2(30, 10)
-		swatch.size = Vector2(52, 52)
-		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(swatch)
+		var tex := _load_icon(_yard_icon_stem(id))
+		if tex != null:
+			b.text = ""
+			var ir := TextureRect.new()
+			ir.texture = tex
+			ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ir.position = Vector2(30, 8)
+			ir.size = Vector2(52, 60)
+			ir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(ir)
+		else:
+			var swatch := ColorRect.new()
+			swatch.color = item.get("color", Color.WHITE)
+			swatch.position = Vector2(30, 10)
+			swatch.size = Vector2(52, 52)
+			swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(swatch)
 		_palette.add_child(b)
 		_cards[id] = b
 		if cost > 0:
@@ -484,6 +496,17 @@ func _build_bar_row(catalogue: Array) -> VBoxContainer:
 		var b := _button(tool.capitalize(), 22, CARD)
 		b.custom_minimum_size = Vector2(118, 0)
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var ttex := _load_icon(tool)
+		if ttex != null:
+			b.text = ""
+			var tir := TextureRect.new()
+			tir.texture = ttex
+			tir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tir.position = Vector2(34, 6)
+			tir.size = Vector2(50, 44)
+			tir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(tir)
 		b.pressed.connect(func() -> void: build_tool_pressed.emit(str(tool)))
 		_build_options.add_child(b)
 		_build_tools[str(tool)] = b
@@ -508,6 +531,17 @@ func _build_bar_row(catalogue: Array) -> VBoxContainer:
 		b.custom_minimum_size = Vector2(118, 0)
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		b.set_meta("bg", kinds[kind])
+		var ktex := _load_icon(_house_kind_stem(str(kind)))
+		if ktex != null:
+			b.text = ""
+			var kir := TextureRect.new()
+			kir.texture = ktex
+			kir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			kir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			kir.position = Vector2(34, 6)
+			kir.size = Vector2(50, 44)
+			kir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(kir)
 		b.pressed.connect(func() -> void: build_kind_pressed.emit(str(kind)))
 		_build_options.add_child(b)
 		_build_kinds[str(kind)] = b
@@ -522,6 +556,17 @@ func _build_bar_row(catalogue: Array) -> VBoxContainer:
 		b.custom_minimum_size = Vector2(122, 0)
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		b.set_meta("bg", bg)
+		var ytex := _load_icon(_yard_icon_stem(id))
+		if ytex != null:
+			b.text = ""
+			var yir := TextureRect.new()
+			yir.texture = ytex
+			yir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			yir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			yir.position = Vector2(36, 4)
+			yir.size = Vector2(50, 44)
+			yir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(yir)
 		b.pressed.connect(func() -> void: _on_prop_pressed(str(id)))
 		var cost := int(item.get("cost", 0))
 		if cost > 0:
@@ -615,6 +660,65 @@ func set_build_kind(kind: String) -> void:
 		var bg := AMBER if str(key) == kind else plain
 		b.add_theme_stylebox_override("normal", _style(bg))
 		b.add_theme_stylebox_override("hover", _style(bg.lightened(0.1)))
+
+## Load a small icon image from res://icons/<stem>.png. Returns null when the
+## file is missing, so callers can fall back to the coloured swatch + words.
+var _icon_cache := {}
+func _load_icon(stem: String) -> Texture2D:
+	if stem == "":
+		return null
+	if _icon_cache.has(stem):
+		return _icon_cache[stem]
+	var path := "res://icons/" + stem + ".png"
+	var img := Image.new()
+	var err := img.load(path)
+	var tex: Texture2D = null
+	if err == OK:
+		tex = ImageTexture.create_from_image(img)
+	_icon_cache[stem] = tex
+	return tex
+
+func _yard_icon_stem(id: String) -> String:
+	match id:
+		"chair":
+			return "chair_yard"
+		"lamp":
+			return "lamp_yard"
+		"table":
+			return "table_house"
+		"sandbox":
+			return "sandbox"
+		_:
+			return id
+
+func _house_kind_stem(kind: String) -> String:
+	match kind:
+		"wood":
+			return "wood"
+		"stone":
+			return "stone"
+		"carpet":
+			return "carpet"
+		"table":
+			return "table_house"
+		"chair":
+			return "chair_house"
+		"lamp":
+			return "lamp_house"
+		"rug":
+			return "rug"
+		"bed":
+			return "bed"
+		"couch":
+			return "couch"
+		"desk":
+			return "desk"
+		"fireplace":
+			return "fireplace"
+		"dining":
+			return "dining"
+		_:
+			return ""
 
 ## The empty screen band between the top cards and the bottom bar, in pixels.
 ## The camera keeps the child inside this band, so the UI never hides him.
