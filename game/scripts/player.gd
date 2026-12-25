@@ -17,6 +17,12 @@ var watering := false
 var _mower: Node3D
 var _mop: Node3D
 var _can: Node3D
+var _bucket: Node3D
+var _shears: Node3D
+var _basket: Node3D
+## The tool in the child's hands: "", "mower", "mop", "can", "bucket",
+## "shears" or "basket".
+var tool := ""
 var _arms: Array[Node3D] = []
 var visual: Node3D
 var _avatar: Dictionary = {}
@@ -56,6 +62,35 @@ func _ready() -> void:
 	_prop_part(_can, _box_mesh(Vector3(0.05, 0.22, 0.05)), Color(0.7, 0.74, 0.8), Vector3(0, 0.2, -0.2))
 	_can.visible = false
 	add_child(_can)
+
+	# A bucket of compost, for the plants and the veg.
+	_bucket = Node3D.new()
+	_bucket.position = Vector3(0.32, 0.42, 0.5)
+	_prop_part(_bucket, _box_mesh(Vector3(0.34, 0.3, 0.3)), Color(0.35, 0.55, 0.35), Vector3.ZERO)
+	_prop_part(_bucket, _box_mesh(Vector3(0.26, 0.06, 0.22)), Color(0.28, 0.2, 0.12), Vector3(0, 0.17, 0))
+	_bucket.visible = false
+	add_child(_bucket)
+
+	# Garden shears, for the bushes.
+	_shears = Node3D.new()
+	_shears.position = Vector3(0.32, 0.55, 0.55)
+	_shears.rotation_degrees = Vector3(-20, 0, 12)
+	_prop_part(_shears, _box_mesh(Vector3(0.05, 0.5, 0.08)), Color(0.7, 0.72, 0.75), Vector3(0, 0.2, 0))
+	_prop_part(_shears, _box_mesh(Vector3(0.05, 0.5, 0.08)), Color(0.7, 0.72, 0.75), Vector3(0, 0.2, 0.1))
+	_prop_part(_shears, _box_mesh(Vector3(0.16, 0.2, 0.06)), Color(0.85, 0.3, 0.3), Vector3(0, -0.1, 0.05))
+	_shears.visible = false
+	add_child(_shears)
+
+	# A basket, for the harvest.
+	_basket = Node3D.new()
+	_basket.position = Vector3(0.34, 0.42, 0.52)
+	_prop_part(_basket, _box_mesh(Vector3(0.4, 0.06, 0.32)), Color(0.72, 0.55, 0.3), Vector3(0, -0.12, 0))
+	_prop_part(_basket, _box_mesh(Vector3(0.4, 0.22, 0.05)), Color(0.66, 0.5, 0.26), Vector3(0, 0, 0.14))
+	_prop_part(_basket, _box_mesh(Vector3(0.4, 0.22, 0.05)), Color(0.66, 0.5, 0.26), Vector3(0, 0, -0.14))
+	_prop_part(_basket, _box_mesh(Vector3(0.05, 0.22, 0.32)), Color(0.66, 0.5, 0.26), Vector3(0.18, 0, 0))
+	_prop_part(_basket, _box_mesh(Vector3(0.05, 0.22, 0.32)), Color(0.66, 0.5, 0.26), Vector3(-0.18, 0, 0))
+	_basket.visible = false
+	add_child(_basket)
 
 func _box_mesh(size: Vector3) -> Mesh:
 	var b := BoxMesh.new()
@@ -112,24 +147,32 @@ func _apply_avatar(a: Dictionary) -> void:
 	visual = AvatarScript.build(a)
 	add_child(visual)
 
-func set_mowing(on: bool) -> void:
-	mowing = on
-	_mower.visible = on
+## Put one tool in the child's hands, or none with "".
+func set_tool(name: String) -> void:
+	tool = name
+	mowing = name == "mower"
+	mopping = name == "mop"
+	watering = name == "can"
+	_mower.visible = mowing
+	_mop.visible = mopping
+	_can.visible = watering
+	_bucket.visible = name == "bucket"
+	_shears.visible = name == "shears"
+	_basket.visible = name == "basket"
 	_move_arms()
+
+func set_mowing(on: bool) -> void:
+	set_tool("mower" if on else "")
 
 func set_mopping(on: bool) -> void:
-	mopping = on
-	_mop.visible = on
-	_move_arms()
+	set_tool("mop" if on else "")
 
 func set_watering(on: bool) -> void:
-	watering = on
-	_can.visible = on
-	_move_arms()
+	set_tool("can" if on else "")
 
 func _move_arms() -> void:
 	for arm in _arms:
-		arm.position.z = 0.22 if mowing or mopping or watering else 0.0
+		arm.position.z = 0.22 if tool != "" else 0.0
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():

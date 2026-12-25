@@ -725,6 +725,8 @@ func set_watertrees_ready() -> void:
 	_watertrees_state = "ready"; _refresh_tasks_panel()
 func set_watertrees_done() -> void:
 	_watertrees_state = "done"; _refresh_tasks_panel()
+func set_compostplants_busy(r: float) -> void:
+	_compostplants_state = "busy"; _compostplants_ratio = r; _set_progress(r); _refresh_tasks_panel()
 func set_compostplants_ready() -> void:
 	_compostplants_state = "ready"; _refresh_tasks_panel()
 func set_compostplants_done() -> void:
@@ -733,18 +735,26 @@ func set_plantveg_ready() -> void:
 	_plantveg_state = "ready"; _refresh_tasks_panel()
 func set_plantveg_done() -> void:
 	_plantveg_state = "done"; _refresh_tasks_panel()
+func set_watervedg_busy(r: float) -> void:
+	_watervedg_state = "busy"; _watervedg_ratio = r; _set_progress(r); _refresh_tasks_panel()
 func set_watervedg_ready() -> void:
 	_watervedg_state = "ready"; _refresh_tasks_panel()
 func set_watervedg_done() -> void:
 	_watervedg_state = "done"; _refresh_tasks_panel()
+func set_compostveg_busy(r: float) -> void:
+	_compostveg_state = "busy"; _compostveg_ratio = r; _set_progress(r); _refresh_tasks_panel()
 func set_compostveg_ready() -> void:
 	_compostveg_state = "ready"; _refresh_tasks_panel()
 func set_compostveg_done() -> void:
 	_compostveg_state = "done"; _refresh_tasks_panel()
+func set_harvestveg_busy(r: float) -> void:
+	_harvestveg_state = "busy"; _harvestveg_ratio = r; _set_progress(r); _refresh_tasks_panel()
 func set_harvestveg_ready() -> void:
 	_harvestveg_state = "ready"; _refresh_tasks_panel()
 func set_harvestveg_done() -> void:
 	_harvestveg_state = "done"; _refresh_tasks_panel()
+func set_storeveg_busy(r: float) -> void:
+	_storeveg_state = "busy"; _storeveg_ratio = r; _set_progress(r); _refresh_tasks_panel()
 func set_storeveg_ready() -> void:
 	_storeveg_state = "ready"; _refresh_tasks_panel()
 func set_storeveg_done() -> void:
@@ -757,10 +767,14 @@ func set_planttree_ready() -> void:
 	_planttree_state = "ready"; _refresh_tasks_panel()
 func set_planttree_done() -> void:
 	_planttree_state = "done"; _refresh_tasks_panel()
+func set_prunebushes_busy(r: float) -> void:
+	_prunebushes_state = "busy"; _prunebushes_ratio = r; _set_progress(r); _refresh_tasks_panel()
 func set_prunebushes_ready() -> void:
 	_prunebushes_state = "ready"; _refresh_tasks_panel()
 func set_prunebushes_done() -> void:
 	_prunebushes_state = "done"; _refresh_tasks_panel()
+func set_harvestflowers_busy(r: float) -> void:
+	_harvestflowers_state = "busy"; _harvestflowers_ratio = r; _set_progress(r); _refresh_tasks_panel()
 func set_harvestflowers_ready() -> void:
 	_harvestflowers_state = "ready"; _refresh_tasks_panel()
 func set_harvestflowers_done() -> void:

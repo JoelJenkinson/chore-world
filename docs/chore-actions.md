@@ -34,18 +34,18 @@ action built and checked headless only, `[ ]` still a button that pays out.
 
 | Chore | What the child does | What changes | Needs first | Status |
 | --- | --- | --- | --- | --- |
-| Plant flowers | Dig at a flower bed, put in a seed | A flower bed appears with green shoots | 5 points | [ ] |
+| Plant flowers | Pay 5 points, the bed appears next to the child | A flower bed appears | 5 points | [~] |
 | Water trees | Hold the can, walk to each plant | Each plant turns dark green and shakes | A tree, bush or flowers | [~] |
-| Compost plants | Tip a bucket of compost at each plant | Dark soil ring around the plant | A plant | [ ] |
-| Plant veg | Dig at the veg patch, put in a seed | Seed rows appear | 5 points | [ ] |
-| Water veg | Hold the can, walk the veg rows | Rows turn dark green, stage goes up | Veg planted | [ ] |
-| Compost veg | Tip compost on the rows | Dark soil, stage goes up | Veg planted | [ ] |
-| Harvest veg | Tap a ripe veg | Veg goes in the basket, patch is bare | A ripe veg | [ ] |
-| Store veg | Carry the basket to the shed, tap it | Basket empties, shed has a crate | Veg in the basket | [ ] |
+| Compost plants | Hold the bucket, walk to each plant | The plant hops | A plant | [~] |
+| Plant veg | Pay 5 points, a veg plot appears next to the child | A veg plot appears | 5 points | [~] |
+| Water veg | Hold the can, walk to each veg plot | Plots turn dark green | Veg planted | [~] |
+| Compost veg | Hold the bucket, walk to each veg plot | The plot hops | Veg planted | [~] |
+| Harvest veg | Hold the basket, walk to each veg plot | One veg goes in the basket | A veg plot | [~] |
+| Store veg | Carry the basket to the shed | The basket empties | A shed and a full basket | [~] |
 | Sell veg | Carry the crate to the market stall | Points arrive, stall is empty | Veg in the shed | [ ] |
-| Plant a tree | Dig a hole, tap to plant | A small tree appears | 10 points | [ ] |
-| Prune bushes | Hold the shears, tap a bush | Bush is round and neat | A bush | [ ] |
-| Harvest flowers | Tap a bloom | The bloom goes in the basket | Flowers | [ ] |
+| Plant a tree | Pay 10 points, a small tree pops up next to the child | A tree appears | 10 points | [~] |
+| Prune bushes | Hold the shears, walk to each bush | The bush shakes | A bush | [~] |
+| Harvest flowers | Hold the basket, walk to the flowers | The bed shakes | Flowers | [~] |
 
 ## House
 
@@ -103,12 +103,18 @@ action built and checked headless only, `[ ]` still a button that pays out.
 | Buy animal feed | Walk to the stall, tap the feed sack | 5 points go, feed goes in the bag | 5 points | [ ] |
 | Sell at the stall | Carry a full crate to the stall | Points arrive | Something to sell | [ ] |
 
-## What is built now (0.14.0)
+## What is built now (0.16.0)
 
-- The **lock rule**: a chore that needs a plant or an animal is grey in the
-  Tasks list and shows the reason. Place a tree, a bush, flowers or a chicken
-  and the chore opens.
-- **Water trees** is a real action: the child holds a watering can, walks to
-  each plant, and the plant turns dark green. Trees and bushes count.
-- The other garden, house, pet, farm and market chores are still buttons that
-  pay out. They are the next slices, top to bottom in each table above.
+- The **lock rule**: a chore that needs a plant, a veg plot, a shed or an
+  animal is grey in the Tasks list and shows the price in coins. Place the
+  thing and the chore opens.
+- **Tools in the hand**: mower, mop, watering can, compost bucket, shears and
+  basket. The child holds one at a time, so the body says what the job is.
+- **The garden group is real**: plant flowers, plant veg and plant a tree pay
+  and put the plant on the ground with a pop. Water trees, water veg, compost
+  plants, compost veg, prune bushes, harvest flowers, harvest veg and store veg
+  are walk-to jobs with a tool and a progress bar. The veg harvest fills the
+  basket, and the shed empties it.
+- Still buttons: **sell veg**, every house chore except windows and mop, every
+  pet chore, every farm chore, and the market chores. They are the next slices,
+  top to bottom in each table above.

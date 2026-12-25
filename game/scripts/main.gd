@@ -217,6 +217,23 @@ var prop_nodes := {}
 # The prop id that stands on each cell, so a chore can ask for a tree or a
 # chicken without looking inside the 3D scene.
 var prop_ids := {}
+# Garden work: a chore that starts a tool and a set of plants to walk to.
+var garden_chore := ""
+var garden_tool := ""
+var garden_cells: Array = []
+var garden_done := {}
+## Veg in the basket after a harvest, so "Store veg" has something to carry.
+var veg_in_basket := 0
+
+const GARDEN_JOBS := {
+	"water_veg": ["vegplot", "can", "Walk to the veg and water it."],
+	"compost_plants": ["tree", "bush", "flowers", "bucket", "Tip compost at each plant."],
+	"compost_veg": ["vegplot", "bucket", "Tip compost on the veg."],
+	"prune_bushes": ["bush", "shears", "Walk to the bushes and cut them."],
+	"harvest_flowers": ["flowers", "basket", "Walk to the flowers and pick them."],
+	"harvest_veg": ["vegplot", "basket", "Walk to the veg and pick it."],
+	"store_veg": ["shed", "basket", "Carry the basket to the shed."],
+}
 var window_meshes: Array[MeshInstance3D] = []
 var window_cleaned: Array = []
 # The chosen home layout (data/house.json) and the numbers taken from it.
@@ -1716,6 +1733,14 @@ func _chore_locks() -> Dictionary:
 		locks["Prune bushes"] = int(_entry("bush").get("cost", 0))
 	if not have.has("flowers"):
 		locks["Harvest flowers"] = int(_entry("flowers").get("cost", 0))
+	# The veg needs a veg plot, and the shed needs a plot and a full basket.
+	if not have.has("vegplot"):
+		for name in ["Water veg", "Compost veg", "Harvest veg", "Store veg", "Sell veg"]:
+			locks[str(name)] = int(_entry("vegplot").get("cost", 0))
+	elif veg_in_basket <= 0 and Save.chore_state(HARVEST_VEG_CHORE) != "paid":
+		locks["Store veg"] = 0
+	if not have.has("shed"):
+		locks["Store veg"] = 0
 	# Pets and farm animals. Only the chicken is for sale so far.
 	var animal_chores := {
 		"dog": ["Feed the dog", "Wash the dog", "Walk the dog", "Play with pet"],
@@ -1792,6 +1817,13 @@ func _stop_busy_chores() -> void:
 			player.set_watering(false)
 		if hud != null:
 			hud.set_watertrees_ready()
+	if garden_chore != "":
+		_hud_garden_ready(garden_chore)
+		garden_chore = ""
+		garden_cells = []
+		garden_done = {}
+		if player != null:
+			player.set_tool("")
 	if mowing:
 		mowing = false; player.set_mowing(false); hud.set_mow_ready()
 	if mopping:
@@ -2012,7 +2044,7 @@ func _on_simple_chore_pressed(id: String) -> void:
 	Sfx.play("points")
 
 func _on_plantflowers_pressed() -> void:
-	_instant_chore(PLANT_FLOWERS_CHORE, hud.set_plantflowers_done, "plant flowers", 0, 5)
+	_plant_thing(PLANT_FLOWERS_CHORE, "flowers", 5, hud.set_plantflowers_done)
 ## Water the plants: pick up the can, then walk to each tree, bush and flower
 ## bed. Each plant goes a darker green and a little shake shows the water.
 func _on_watertrees_pressed() -> void:
@@ -2080,25 +2112,164 @@ func _finish_plant_water() -> void:
 	hud.set_hint("The plants have had a drink!")
 	Sfx.play("points")
 func _on_compostplants_pressed() -> void:
-	_instant_chore(COMPOST_PLANTS_CHORE, hud.set_compostplants_done, "compost plants", 0, 0)
+	_start_garden_job(COMPOST_PLANTS_CHORE)
 func _on_plantveg_pressed() -> void:
-	_instant_chore(PLANT_VEG_CHORE, hud.set_plantveg_done, "plant veg", 0, 5)
+	_plant_thing(PLANT_VEG_CHORE, "vegplot", 5, hud.set_plantveg_done)
 func _on_watervedg_pressed() -> void:
-	_instant_chore(WATER_VEG_CHORE, hud.set_watervedg_done, "water veg", 0, 0)
+	_start_garden_job(WATER_VEG_CHORE)
 func _on_compostveg_pressed() -> void:
-	_instant_chore(COMPOST_VEG_CHORE, hud.set_compostveg_done, "compost veg", 0, 0)
+	_start_garden_job(COMPOST_VEG_CHORE)
 func _on_harvestveg_pressed() -> void:
-	_instant_chore(HARVEST_VEG_CHORE, hud.set_harvestveg_done, "harvest veg", YARD_POINTS, 0)
+	_start_garden_job(HARVEST_VEG_CHORE)
 func _on_storeveg_pressed() -> void:
-	_instant_chore(STORE_VEG_CHORE, hud.set_storeveg_done, "store veg", 0, 0)
+	_start_garden_job(STORE_VEG_CHORE)
 func _on_sellveg_pressed() -> void:
 	_instant_chore(SELL_VEG_CHORE, hud.set_sellveg_done, "sell veg", YARD_POINTS * 2, 0)
 func _on_planttree_pressed() -> void:
-	_instant_chore(PLANT_TREE_CHORE, hud.set_planttree_done, "plant a tree", 0, 10)
+	_plant_thing(PLANT_TREE_CHORE, "tree", 10, hud.set_planttree_done)
 func _on_prunebushes_pressed() -> void:
-	_instant_chore(PRUNE_BUSHES_CHORE, hud.set_prunebushes_done, "prune bushes", 0, 0)
+	_start_garden_job(PRUNE_BUSHES_CHORE)
 func _on_harvestflowers_pressed() -> void:
-	_instant_chore(HARVEST_FLOWERS_CHORE, hud.set_harvestflowers_done, "harvest flowers", YARD_POINTS, 0)
+	_start_garden_job(HARVEST_FLOWERS_CHORE)
+
+## Every cell that holds one of these props.
+func _cells_of(ids: Array) -> Array:
+	var cells: Array = []
+	for cell in prop_ids:
+		if ids.has(str(prop_ids[cell])):
+			cells.append(cell)
+	cells.sort()
+	return cells
+
+## A garden chore: put a tool in the child's hands, then walk to each plant.
+func _start_garden_job(chore_id: String) -> bool:
+	if Save.chore_state(chore_id) == "paid":
+		return false
+	if garden_chore != "" or watering_plants:
+		return false
+	var job: Array = GARDEN_JOBS.get(chore_id, [])
+	if job.is_empty():
+		return false
+	var cells := _cells_of([job[0]])
+	if cells.is_empty():
+		Sfx.play("tap")
+		hud.set_hint("You need a %s first." % str(job[0]))
+		return false
+	Sfx.play("tap")
+	_stop_busy_chores()
+	garden_chore = chore_id
+	garden_tool = str(job[1])
+	garden_cells = cells
+	garden_done = {}
+	player.set_tool(garden_tool)
+	_hud_garden_busy(chore_id, 0.0)
+	hud.set_hint(str(job[2]))
+	return true
+
+## The plant answers the tool: water makes it darker, a cut or a pick makes it
+## shake, compost makes it hop.
+func _garden_look(chore_id: String, plant: Node3D) -> void:
+	if chore_id == WATER_VEG_CHORE:
+		_water_plant_look(plant)
+		return
+	var t := create_tween()
+	plant.scale = Vector3.ONE
+	t.tween_property(plant, "scale", Vector3(1.08, 0.92, 1.08), 0.10)
+	t.tween_property(plant, "scale", Vector3.ONE, 0.20)
+
+func _finish_garden_job() -> void:
+	var chore := garden_chore
+	garden_chore = ""
+	garden_cells = []
+	garden_done = {}
+	player.set_tool("")
+	if chore == HARVEST_VEG_CHORE:
+		veg_in_basket += 1
+	elif chore == STORE_VEG_CHORE:
+		veg_in_basket = 0
+	Save.set_chore_state(chore, "paid")
+	Save.earn(YARD_POINTS, chore.replace("_", " "))
+	hud.set_points(Save.points())
+	_hud_garden_done(chore)
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("Done!")
+	Sfx.play("points")
+	_refresh_chore_locks()
+
+func _hud_garden_busy(chore_id: String, ratio: float) -> void:
+	match chore_id:
+		WATER_VEG_CHORE: hud.set_watervedg_busy(ratio)
+		COMPOST_PLANTS_CHORE: hud.set_compostplants_busy(ratio)
+		COMPOST_VEG_CHORE: hud.set_compostveg_busy(ratio)
+		PRUNE_BUSHES_CHORE: hud.set_prunebushes_busy(ratio)
+		HARVEST_FLOWERS_CHORE: hud.set_harvestflowers_busy(ratio)
+		HARVEST_VEG_CHORE: hud.set_harvestveg_busy(ratio)
+		STORE_VEG_CHORE: hud.set_storeveg_busy(ratio)
+
+func _hud_garden_ready(chore_id: String) -> void:
+	match chore_id:
+		WATER_VEG_CHORE: hud.set_watervedg_ready()
+		COMPOST_PLANTS_CHORE: hud.set_compostplants_ready()
+		COMPOST_VEG_CHORE: hud.set_compostveg_ready()
+		PRUNE_BUSHES_CHORE: hud.set_prunebushes_ready()
+		HARVEST_FLOWERS_CHORE: hud.set_harvestflowers_ready()
+		HARVEST_VEG_CHORE: hud.set_harvestveg_ready()
+		STORE_VEG_CHORE: hud.set_storeveg_ready()
+
+func _hud_garden_done(chore_id: String) -> void:
+	match chore_id:
+		WATER_VEG_CHORE: hud.set_watervedg_done()
+		COMPOST_PLANTS_CHORE: hud.set_compostplants_done()
+		COMPOST_VEG_CHORE: hud.set_compostveg_done()
+		PRUNE_BUSHES_CHORE: hud.set_prunebushes_done()
+		HARVEST_FLOWERS_CHORE: hud.set_harvestflowers_done()
+		HARVEST_VEG_CHORE: hud.set_harvestveg_done()
+		STORE_VEG_CHORE: hud.set_storeveg_done()
+
+## Planting: pay for the thing, then it appears on the ground next to the child.
+func _plant_thing(chore_id: String, prop_id: String, cost: int, done_cb: Callable) -> void:
+	if Save.chore_state(chore_id) == "paid":
+		return
+	Sfx.play("tap")
+	var cell := _free_cell_near_player()
+	if cell == Vector2i(999, 999):
+		hud.set_hint("No room here. Walk to the yard.")
+		return
+	if cost > 0 and Save.points() < cost:
+		hud.set_hint("You need %d points." % cost)
+		return
+	if cost > 0 and not Save.spend(cost, "plant a %s" % prop_id):
+		hud.set_hint("You need %d points." % cost)
+		return
+	_stop_busy_chores()
+	_place_prop(prop_id, cell, 0)
+	Save.add_prop(prop_id, cell, 0)
+	Save.set_chore_state(chore_id, "paid")
+	Save.earn(YARD_POINTS, chore_id.replace("_", " "))
+	hud.set_points(Save.points())
+	if cost > 0:
+		hud.popup_spend(cost)
+	var plant: Node3D = prop_nodes.get(cell)
+	if plant != null:
+		var t := create_tween()
+		plant.scale = Vector3(0.2, 0.2, 0.2)
+		t.tween_property(plant, "scale", Vector3.ONE, 0.35)
+	done_cb.call()
+	hud.popup("+%d" % YARD_POINTS)
+	hud.set_hint("It is planted!")
+	Sfx.play("place")
+	_refresh_chore_locks()
+
+## The first free cell near the child, so a new plant lands where the child is.
+func _free_cell_near_player() -> Vector2i:
+	var start := _cell_of(player.global_position)
+	for radius in range(1, 4):
+		for dx in range(-radius, radius + 1):
+			for dz in range(-radius, radius + 1):
+				var cell := Vector2i(start.x + dx, start.y + dz)
+				if _cell_valid(cell):
+					return cell
+	return Vector2i(999, 999)
 
 func _on_windows_pressed() -> void:
 	if Save.chore_state(WINDOWS_CHORE) == "paid" or cleaning:
@@ -2395,6 +2566,25 @@ func _process(delta: float) -> void:
 			Sfx.play("mop")
 		if _watered_count() >= _lawn_total():
 			_finish_water()
+
+	if garden_chore != "":
+		var sp := player.global_position
+		var hit := false
+		for cell in garden_cells:
+			if garden_done.has(cell):
+				continue
+			var plant: Node3D = prop_nodes.get(cell)
+			if plant == null:
+				continue
+			if sp.distance_to(plant.global_position) <= 2.6:
+				garden_done[cell] = true
+				_garden_look(garden_chore, plant)
+				hit = true
+		if hit:
+			Sfx.play("mop")
+			_hud_garden_busy(garden_chore, float(garden_done.size()) / float(maxi(garden_cells.size(), 1)))
+		if garden_done.size() >= garden_cells.size():
+			_finish_garden_job()
 
 	if watering_plants:
 		var pp := player.global_position

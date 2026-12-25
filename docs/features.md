@@ -58,7 +58,7 @@ headless only (not yet seen on the tablet), `[ ]` not done.
 | 19a | Window cleaning: go to each window one by one; cleaning animations | The world answers the child | [~] |
 | 20 | Shop with padlocks, points prices, "Spend 30 points?" | Points must have a use | [~] |
 | 20a | Grey out a chore that needs a thing not yet owned, and show the price in coins | A child must not stare at a dead button | [~] |
-| 20b | Every chore has a real action in the world (`docs/chore-actions.md`) | A tap that pays out is not a game | [ ] |
+| 20b | Every chore has a real action in the world (`docs/chore-actions.md`) | A tap that pays out is not a game | [~] |
 | 21 | Free starter clothes: 3 tops, 3 bottoms, 3 hair styles | The child owns something at once | [~] |
 | 22 | Grow the garden: plant a seed, it grows one stage a day | Daily chores need something alive | [ ] |
 | 23 | One pet (a chicken), feed it, it lays an egg | The daily habit | [ ] |
@@ -93,10 +93,12 @@ badge, the shop cards, the clothes shop and the grey chore rows. Points that go
 out float up in red as "-30", the same way points earned float up in green.
 (Done in 0.15.0.)
 
-**Water trees** is the first garden chore with a real action: the child holds a
-watering can, walks to each tree, bush or flower bed, and the plant turns dark
-green and shakes. The other chores are still buttons. The plan for each one is
-in [chore-actions.md](chore-actions.md).
+The garden group now has real actions (0.16.0): plant flowers, plant veg and
+plant a tree pay points and put the plant on the ground; water trees, water veg,
+compost plants, compost veg, prune bushes, harvest flowers, harvest veg and
+store veg are walk-to jobs with a tool in the child's hand. The rest are still
+buttons. The plan for each one, and what is built, is in
+[chore-actions.md](chore-actions.md).
 
 ### P1b.1 — Yard chores
 
