@@ -59,6 +59,7 @@ headless only (not yet seen on the tablet), `[ ]` not done.
 | 20 | Shop with padlocks, points prices, "Spend 30 points?" | Points must have a use | [~] |
 | 20a | Grey out a chore that needs a thing not yet owned, and show the price in coins | A child must not stare at a dead button | [~] |
 | 20b | Every chore has a real action in the world (`docs/chore-actions.md`) | A tap that pays out is not a game | [~] |
+| 20c | Audit every built chore: the child can see the thing to work on and the world answers (`docs/chore-audit.md`) | A bar that fills on nothing is not a chore | [~] |
 | 21 | Free starter clothes: 3 tops, 3 bottoms, 3 hair styles | The child owns something at once | [~] |
 | 22 | Grow the garden: plant a seed, it grows one stage a day | Daily chores need something alive | [ ] |
 | 23 | One pet (a chicken), feed it, it lays an egg | The daily habit | [ ] |

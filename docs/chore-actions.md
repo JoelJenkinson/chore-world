@@ -103,7 +103,7 @@ action built and checked headless only, `[ ]` still a button that pays out.
 | Buy animal feed | Walk to the stall, tap the feed sack | 5 points go, feed goes in the bag | 5 points | [ ] |
 | Sell at the stall | Carry a full crate to the stall | Points arrive | Something to sell | [ ] |
 
-## What is built now (0.16.0)
+## What is built now (0.17.0)
 
 - The **lock rule**: a chore that needs a plant, a veg plot, a shed or an
   animal is grey in the Tasks list and shows the price in coins. Place the
@@ -115,6 +115,10 @@ action built and checked headless only, `[ ]` still a button that pays out.
   plants, compost veg, prune bushes, harvest flowers, harvest veg and store veg
   are walk-to jobs with a tool and a progress bar. The veg harvest fills the
   basket, and the shed empties it.
+- The **audit** in [chore-audit.md](chore-audit.md) says what the child sees
+  for each built chore. It found and fixed four invisible jobs: the sweep path
+  had no path, the lawn edge had no edge, wet grass looked the same as dry
+  grass, and compost, pruning and picking had no mark on the plant.
 - Still buttons: **sell veg**, every house chore except windows and mop, every
   pet chore, every farm chore, and the market chores. They are the next slices,
   top to bottom in each table above.

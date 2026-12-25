@@ -17,11 +17,11 @@ that costs points, three home layouts, and a build mode for the house.
 
 - GitHub: `https://github.com/JoelJenkinson/chore-world.git`, branch `main`.
 - Godot 4.8 stable, GDScript, **Compatibility** renderer (OpenGL ES 3.0).
-- Last slice: 0.16.0 (the garden group is real: plant chores pay and place the plant, and ten chores are now walk-to jobs with a tool in the child's hand. Tools: mower, mop, can, bucket, shears, basket. `docs/chore-actions.md` says what is built).
+- Last slice: 0.17.0 (audit of every built chore, in `docs/chore-audit.md`. Fixed: the sweep path is now a real paved strip in front of the lawn, the lawn edge is a visible strip, wet grass is much darker, weeds grow on two visible soil beds, sticks are bigger, and compost, pruning and picking leave a mark on the plant).
 - The folder `game/` is the Godot project. Open **`game/project.godot`** in the
   editor, not the repo root.
 - A public download page lives in `site/` and is served at
-  `https://chore-world-download-f6oelf.freebuff.site`. It now serves 0.16.0. It is
+  `https://chore-world-download-f6oelf.freebuff.site`. It now serves 0.17.0. It is
   a test build, not a store release. Do not publish from it unless asked.
 
 Two people push to `main`. Pull before you build, and keep the work small.

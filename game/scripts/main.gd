@@ -217,6 +217,17 @@ var prop_nodes := {}
 # The prop id that stands on each cell, so a chore can ask for a tree or a
 # chicken without looking inside the 3D scene.
 var prop_ids := {}
+# Things the child can see and change: the path, the lawn edge and the beds.
+var path_tiles := {}
+var edge_strips := {}
+var bed_tiles := {}
+var compost_marks: Array = []
+var weed_total := 6
+const BED_CELLS := [Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2)]
+const PATH_DIRTY := Color(0.62, 0.59, 0.52)
+const PATH_CLEAN := Color(0.84, 0.83, 0.78)
+const EDGE_DULL := Color(0.40, 0.50, 0.33)
+const EDGE_NEAT := Color(0.64, 0.90, 0.44)
 # Garden work: a chore that starts a tool and a set of plants to walk to.
 var garden_chore := ""
 var garden_tool := ""
@@ -302,6 +313,9 @@ func _start_world() -> void:
 	_build_house()
 	_build_grid()
 	_build_lawn()
+	_build_path()
+	_build_edge()
+	_build_beds()
 	_build_player()
 	_build_camera()
 	_build_hud()
@@ -730,6 +744,59 @@ func _build_lawn() -> void:
 				add_child(tuft)
 				tufts.append(tuft)
 			lawn_tufts[Vector2i(cx, cz)] = tufts
+
+## The paved path along the front of the lawn. Without it the child has to
+## guess where to sweep.
+func _build_path() -> void:
+	for cell in _path_cells():
+		var tile := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(lawn_cell * 0.98, lawn_cell * 0.98)
+		tile.mesh = plane
+		tile.position = Vector3(lawn_x + (cell.x + 0.5) * lawn_cell, 0.045, lawn_z + (cell.y + 0.5) * lawn_cell)
+		tile.material_override = _material(PATH_DIRTY)
+		add_child(tile)
+		path_tiles[cell] = tile
+
+## The neat edge strip around the lawn, one piece per border cell.
+func _build_edge() -> void:
+	for cell in _edge_cells():
+		var strips: Array = []
+		var cx := lawn_x + (cell.x + 0.5) * lawn_cell
+		var cz := lawn_z + (cell.y + 0.5) * lawn_cell
+		if cell.y == 0:
+			strips.append(_edge_strip(Vector3(cx, 0.06, lawn_z + 0.15), Vector3(lawn_cell, 0.08, 0.3)))
+		if cell.y == lawn_rows - 1:
+			strips.append(_edge_strip(Vector3(cx, 0.06, lawn_z + lawn_rows * lawn_cell - 0.15), Vector3(lawn_cell, 0.08, 0.3)))
+		if cell.x == 0:
+			strips.append(_edge_strip(Vector3(lawn_x + 0.15, 0.06, cz), Vector3(0.3, 0.08, lawn_cell)))
+		if cell.x == lawn_cols - 1:
+			strips.append(_edge_strip(Vector3(lawn_x + lawn_cols * lawn_cell - 0.15, 0.06, cz), Vector3(0.3, 0.08, lawn_cell)))
+		edge_strips[cell] = strips
+
+func _edge_strip(pos: Vector3, box_size: Vector3) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = box_size
+	m.mesh = b
+	m.position = pos
+	m.material_override = _material(EDGE_DULL)
+	add_child(m)
+	return m
+
+## Two garden beds with dark soil, so the weeds have a place to grow.
+func _build_beds() -> void:
+	for cell in BED_CELLS:
+		if cell.x >= lawn_cols or cell.y >= lawn_rows:
+			continue
+		var soil := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(lawn_cell * 0.96, lawn_cell * 0.96)
+		soil.mesh = plane
+		soil.position = Vector3(lawn_x + (cell.x + 0.5) * lawn_cell, 0.05, lawn_z + (cell.y + 0.5) * lawn_cell)
+		soil.material_override = _material(Color(0.34, 0.24, 0.15))
+		add_child(soil)
+		bed_tiles[cell] = soil
 
 func _build_player() -> void:
 	player = preload("res://scripts/player.gd").new()
@@ -2169,13 +2236,54 @@ func _start_garden_job(chore_id: String) -> bool:
 ## The plant answers the tool: water makes it darker, a cut or a pick makes it
 ## shake, compost makes it hop.
 func _garden_look(chore_id: String, plant: Node3D) -> void:
-	if chore_id == WATER_VEG_CHORE:
-		_water_plant_look(plant)
-		return
+	match chore_id:
+		WATER_VEG_CHORE:
+			_water_plant_look(plant)
+			return
+		COMPOST_PLANTS_CHORE, COMPOST_VEG_CHORE:
+			_add_compost_mark(plant)
+		PRUNE_BUSHES_CHORE:
+			# A cut bush is smaller and rounder.
+			var pt := create_tween()
+			pt.tween_property(plant, "scale", Vector3(0.82, 0.82, 0.82), 0.25)
+			return
+		HARVEST_FLOWERS_CHORE, HARVEST_VEG_CHORE:
+			_pick_top(plant)
+			return
 	var t := create_tween()
 	plant.scale = Vector3.ONE
 	t.tween_property(plant, "scale", Vector3(1.08, 0.92, 1.08), 0.10)
 	t.tween_property(plant, "scale", Vector3.ONE, 0.20)
+
+## A dark ring of compost on the ground under a plant, so the child sees it.
+func _add_compost_mark(plant: Node3D) -> void:
+	for mark in compost_marks:
+		if is_instance_valid(mark) and (mark as Node3D).position.distance_to(plant.global_position) < 0.6:
+			return
+	var ring := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.0
+	cyl.bottom_radius = 1.0
+	cyl.height = 0.06
+	ring.mesh = cyl
+	ring.material_override = _material(Color(0.26, 0.18, 0.10))
+	ring.position = plant.global_position + Vector3(0, 0.04, 0)
+	add_child(ring)
+	compost_marks.append(ring)
+
+## Take the top off flowers or a veg plot: the bloom or the crop is picked.
+func _pick_top(plant: Node3D) -> void:
+	var meshes: Array = []
+	for child in plant.get_children():
+		if child is MeshInstance3D:
+			meshes.append(child)
+	if meshes.size() < 2:
+		return
+	var top: MeshInstance3D = meshes[1]
+	top.set_meta("harvested", true)
+	var t := create_tween()
+	t.tween_property(top, "scale", Vector3(0.1, 0.1, 0.1), 0.25)
+	t.tween_callback(func() -> void: top.visible = false)
 
 func _finish_garden_job() -> void:
 	var chore := garden_chore
@@ -2511,11 +2619,39 @@ func _reset_yard_visuals() -> void:
 		if is_instance_valid(s):
 			s.queue_free()
 	stick_targets.clear()
+	# The path goes dusty and the lawn edge goes shaggy again.
+	for cell in path_tiles:
+		var tile: MeshInstance3D = path_tiles[cell]
+		if tile != null:
+			tile.material_override = _material(PATH_DIRTY)
+	for cell in edge_strips:
+		for strip in edge_strips[cell]:
+			if is_instance_valid(strip):
+				(strip as MeshInstance3D).material_override = _material(EDGE_DULL)
+	_reset_plant_visuals()
+
+## Plants go back to their new look: no compost ring, no cut bush, no picked
+## flowers or veg.
+func _reset_plant_visuals() -> void:
+	for cell in prop_nodes:
+		var node: Node3D = prop_nodes[cell]
+		if node == null:
+			continue
+		node.scale = Vector3.ONE
+		for child in node.get_children():
+			var mesh := child as MeshInstance3D
+			if mesh != null and mesh.has_meta("harvested"):
+				mesh.visible = true
+				mesh.scale = Vector3.ONE
+	for mark in compost_marks:
+		if is_instance_valid(mark):
+			mark.queue_free()
+	compost_marks.clear()
 
 ## Bring the weeds and the sticks back after a reload, minus the ones the child
 ## already picked, so a chore can be finished over more than one sitting.
 func _restore_yard_targets() -> void:
-	if Save.chore_state(WEED_BEDS_CHORE) != "paid" and Save.weeded_count() < 8:
+	if Save.chore_state(WEED_BEDS_CHORE) != "paid" and Save.weeded_count() < BED_CELLS.size():
 		_spawn_weeds()
 		var picked := mini(Save.weeded_count(), weed_targets.size())
 		for i in picked:
@@ -2770,7 +2906,8 @@ func _water_cell(cell: Vector2i) -> bool:
 func _wet_tile(cell: Vector2i) -> void:
 	var tile: MeshInstance3D = lawn_tiles.get(cell)
 	if tile != null:
-		tile.material_override = _material(Color(0.35, 0.62, 0.3))
+		# Wet grass reads as a much darker green than dry grass.
+		tile.material_override = _material(Color(0.20, 0.42, 0.24))
 
 func _restore_watered() -> void:
 	for cx in lawn_cols:
@@ -2837,18 +2974,25 @@ func _finish_rake() -> void:
 	Sfx.play("points")
 
 # weed targets
+## Weeds grow on the garden beds, one per bed cell, so the child can see where
+## to pull them.
 func _spawn_weeds() -> void:
 	if weed_targets.size() > 0:
 		return
-	for i in 8:
+	var cells: Array = []
+	for cell in BED_CELLS:
+		if cell.x < lawn_cols and cell.y < lawn_rows:
+			cells.append(cell)
+	weed_total = maxi(cells.size(), 1)
+	for cell in cells:
 		var m := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
-		cm.top_radius = 0.15; cm.bottom_radius = 0.05; cm.height = 0.4
+		cm.top_radius = 0.18; cm.bottom_radius = 0.06; cm.height = 0.5
 		m.mesh = cm
-		m.material_override = _material(Color(0.3, 0.6, 0.2))
-		var cx := randi() % lawn_cols
-		var cz := randi() % lawn_rows
-		m.position = Vector3(lawn_x + (cx + 0.5) * lawn_cell, 0.2, lawn_z + (cz + 0.5) * lawn_cell)
+		m.material_override = _material(Color(0.32, 0.66, 0.22))
+		m.position = Vector3(
+			lawn_x + (cell.x + 0.5) * lawn_cell + randf_range(-0.7, 0.7), 0.25,
+			lawn_z + (cell.y + 0.5) * lawn_cell + randf_range(-0.7, 0.7))
 		m.set_meta("weed", true)
 		add_child(m)
 		weed_targets.append(m)
@@ -2861,9 +3005,9 @@ func _weed_tap(target: Node3D) -> void:
 	target.visible = false
 	weed_targets.erase(target)
 	Save.set_weeded(Save.weeded_count() + 1)
-	hud.set_weeding(float(Save.weeded_count()) / float(maxi(8, 1)))
+	hud.set_weeding(float(Save.weeded_count()) / float(maxi(weed_total, 1)))
 	Sfx.play("tap")
-	if Save.weeded_count() >= 8:
+	if Save.weeded_count() >= weed_total:
 		_finish_weed()
 
 func _finish_weed() -> void:
@@ -2877,10 +3021,12 @@ func _finish_weed() -> void:
 	Sfx.play("points")
 
 # sweep path
+## The path is its own strip in front of the lawn, so mowing and watering the
+## grass never hide under it. Row -1 means "one cell in front".
 func _path_cells() -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	for cx in lawn_cols:
-		cells.append(Vector2i(cx, 0))
+		cells.append(Vector2i(cx, -1))
 	return cells
 
 func _swept_count() -> int:
@@ -2890,6 +3036,9 @@ func _sweep_cell(cell: Vector2i) -> bool:
 	if Save.is_swept(cell):
 		return false
 	Save.set_swept(cell)
+	var tile: MeshInstance3D = path_tiles.get(cell)
+	if tile != null:
+		tile.material_override = _material(PATH_CLEAN)
 	hud.set_sweeping(float(_swept_count()) / float(maxi(_path_cells().size(), 1)))
 	return true
 
@@ -2910,7 +3059,7 @@ func _spawn_sticks() -> void:
 	for i in 6:
 		var m := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(0.6, 0.05, 0.05)
+		bm.size = Vector3(0.9, 0.12, 0.12)
 		m.mesh = bm
 		m.material_override = _material(Color(0.5, 0.35, 0.2))
 		var cx := randi() % lawn_cols
@@ -2970,6 +3119,9 @@ func _edge_cell(cell: Vector2i) -> bool:
 	if Save.is_edged(cell):
 		return false
 	Save.set_edged(cell)
+	for strip in edge_strips.get(cell, []):
+		if is_instance_valid(strip):
+			(strip as MeshInstance3D).material_override = _material(EDGE_NEAT)
 	hud.set_edging(float(_edged_count()) / float(maxi(_edge_cells().size(), 1)))
 	return true
 
