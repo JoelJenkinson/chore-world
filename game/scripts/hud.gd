@@ -443,7 +443,7 @@ func _build_bar_row(catalogue: Array) -> VBoxContainer:
 	panel.anchor_bottom = 1.0
 	panel.offset_left = 24.0
 	panel.offset_right = -24.0
-	panel.offset_top = -132.0
+	panel.offset_top = -196.0
 	panel.offset_bottom = -12.0
 	add_child(panel)
 
@@ -494,19 +494,9 @@ func _build_bar_row(catalogue: Array) -> VBoxContainer:
 	# furniture. Each one carries its own colour, so it reads as an icon.
 	for tool in ["floor", "wall"]:
 		var b := _button(tool.capitalize(), 22, CARD)
-		b.custom_minimum_size = Vector2(118, 0)
+		b.custom_minimum_size = Vector2(118, 96)
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		var ttex := _load_icon(tool)
-		if ttex != null:
-			b.text = ""
-			var tir := TextureRect.new()
-			tir.texture = ttex
-			tir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tir.position = Vector2(12, 4)
-			tir.size = Vector2(94, 52)
-			tir.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(tir)
+		_fit_icon(b, _load_icon(tool))
 		b.pressed.connect(func() -> void: build_tool_pressed.emit(str(tool)))
 		_build_options.add_child(b)
 		_build_tools[str(tool)] = b
@@ -528,20 +518,10 @@ func _build_bar_row(catalogue: Array) -> VBoxContainer:
 	}
 	for kind in kinds:
 		var b := _button(str(kind).capitalize(), 22, kinds[kind])
-		b.custom_minimum_size = Vector2(118, 0)
+		b.custom_minimum_size = Vector2(118, 96)
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		b.set_meta("bg", kinds[kind])
-		var ktex := _load_icon(_house_kind_stem(str(kind)))
-		if ktex != null:
-			b.text = ""
-			var kir := TextureRect.new()
-			kir.texture = ktex
-			kir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			kir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			kir.position = Vector2(12, 4)
-			kir.size = Vector2(94, 52)
-			kir.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(kir)
+		_fit_icon(b, _load_icon(_house_kind_stem(str(kind))))
 		b.pressed.connect(func() -> void: build_kind_pressed.emit(str(kind)))
 		_build_options.add_child(b)
 		_build_kinds[str(kind)] = b
@@ -553,28 +533,23 @@ func _build_bar_row(catalogue: Array) -> VBoxContainer:
 		var base: Color = item.get("color", Color.WHITE)
 		var bg := base.lerp(Color(1, 1, 1), 0.55)
 		var b := _button(str(item.get("label", id)), 20, bg)
-		b.custom_minimum_size = Vector2(122, 0)
+		b.custom_minimum_size = Vector2(122, 108)
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		b.set_meta("bg", bg)
-		var ytex := _load_icon(_yard_icon_stem(id))
-		if ytex != null:
-			b.text = ""
-			var yir := TextureRect.new()
-			yir.texture = ytex
-			yir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			yir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			yir.position = Vector2(8, 2)
-			yir.size = Vector2(106, 48)
-			yir.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(yir)
-		b.pressed.connect(func() -> void: _on_prop_pressed(str(id)))
 		var cost := int(item.get("cost", 0))
+		_fit_icon(b, _load_icon(_yard_icon_stem(id)), 26.0 if cost > 0 else 0.0)
+		b.pressed.connect(func() -> void: _on_prop_pressed(str(id)))
 		if cost > 0:
 			var price := HBoxContainer.new()
 			price.alignment = BoxContainer.ALIGNMENT_CENTER
 			price.add_theme_constant_override("separation", 3)
-			price.position = Vector2(10, 52)
-			price.size = Vector2(100, 24)
+			# The price sits on the bottom edge of the button, so it stays put.
+			price.anchor_top = 1.0
+			price.anchor_bottom = 1.0
+			price.offset_left = 4.0
+			price.offset_right = -4.0
+			price.offset_top = -26.0
+			price.offset_bottom = -2.0
 			price.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			price.add_child(CoinIcon.new(10.0))
 			var amount := _label(str(cost), 18)
@@ -588,6 +563,24 @@ func _build_bar_row(catalogue: Array) -> VBoxContainer:
 		b.visible = false
 
 	return panel
+
+## Put a picture on a button so it fills the button and keeps its shape. The
+## picture grows and shrinks with the button, so no icon is cut off.
+func _fit_icon(b: Button, tex: Texture2D, bottom_room := 0.0) -> void:
+	if tex == null:
+		return
+	b.text = ""
+	var ir := TextureRect.new()
+	ir.texture = tex
+	ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ir.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ir.offset_left = 4.0
+	ir.offset_top = 4.0
+	ir.offset_right = -4.0
+	ir.offset_bottom = -(4.0 + bottom_room)
+	ir.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(ir)
 
 ## Show one group of build options and brighten its button. House comes first.
 func set_build_category(category: String) -> void:
@@ -726,8 +719,11 @@ func _house_kind_stem(kind: String) -> String:
 		_:
 			return ""
 
+## The picture for one chore. The tool the child holds is the picture, so a
+## child who cannot read still knows what the row does.
 func _chore_icon_stem(name: String) -> String:
 	var n := name.to_lower()
+	# Yard.
 	if n.contains("mow"): return "lawnmower"
 	if n.contains("water the lawn"): return "watering_can"
 	if n.contains("rake"): return "rake"
@@ -735,16 +731,17 @@ func _chore_icon_stem(name: String) -> String:
 	if n.contains("sweep path"): return "broom"
 	if n.contains("sticks"): return "sticks"
 	if n.contains("edge"): return "edger"
+	# Garden.
 	if n.contains("plant flowers"): return "flowers"
-	if n.contains("water trees") or n.contains("water veg") or n.contains("water the"): return "watering_can"
-	if n.contains("compost"): return ""
 	if n.contains("plant veg"): return "vegplot"
-	if n.contains("harvest veg"): return "basket"
-	if n.contains("store veg"): return "shed"
-	if n.contains("sell veg"): return "coin"
 	if n.contains("plant a tree") or n.contains("plant tree"): return "tree"
+	if n.contains("compost"): return "compost_bin"
 	if n.contains("prune"): return "pruner"
 	if n.contains("harvest flowers"): return "flowers"
+	if n.contains("harvest veg"): return "basket"
+	if n.contains("store veg"): return "shed"
+	if n.contains("water"): return "watering_can"
+	# House.
 	if n.contains("window"): return "window"
 	if n.contains("mop"): return "mop"
 	if n.contains("gutter"): return "gutter"
@@ -755,9 +752,29 @@ func _chore_icon_stem(name: String) -> String:
 	if n.contains("sweep"): return "broom"
 	if n.contains("dust"): return "duster"
 	if n.contains("bed"): return "bed"
-	if n.contains("chicken") or n.contains("egg"): return "chicken"
-	if n.contains("dog"): return "doghouse"
-	if n.contains("pet"): return ""
+	# Pets.
+	if n.contains("wash the dog"): return "hose"
+	if n.contains("play"): return "ball"
+	if n.contains("pet the cat"): return "heart"
+	if n.contains("litter"): return "litter"
+	if n.contains("walk"): return "lead"
+	if n.contains("clean fish"): return "sponge"
+	if n.contains("fish"): return "fish_tank"
+	# Farm animals.
+	if n.contains("chicken") or n.contains("animal feed"): return "feed_sack"
+	if n.contains("egg"): return "egg"
+	if n.contains("milk"): return "churn"
+	if n.contains("wool"): return "wool"
+	if n.contains("shear"): return "pruner"
+	if n.contains("truffle"): return "truffle"
+	if n.contains("seed"): return "seeds"
+	if n.contains("brush"): return "brush"
+	if n.contains("manure"): return "barrow"
+	if n.contains("feed pig"): return "bucket"
+	if n.contains("feed"): return "hay"
+	# Pets with a bowl, and anything sold at the stall.
+	if n.contains("dog") or n.contains("cat"): return "bowl"
+	if n.contains("sell") or n.contains("stall"): return "coin"
 	return ""
 
 ## The empty screen band between the top cards and the bottom bar, in pixels.
@@ -1336,7 +1353,8 @@ func _task_row(name: String, state: String, ratio: float, on_start: Callable, co
 		if cost > 0:
 			var price := HBoxContainer.new()
 			price.alignment = BoxContainer.ALIGNMENT_END
-			price.custom_minimum_size = Vector2(210, 0)
+			# The price sits at the right edge of the row, so it never runs off.
+			price.size_flags_horizontal = Control.SIZE_SHRINK_END
 			price.add_theme_constant_override("separation", 5)
 			price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			price.add_child(CoinIcon.new(13.0))

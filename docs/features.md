@@ -92,6 +92,12 @@ open first. The furniture cards that were listed twice in the item row are gone.
 A child who is inside during a build edit now always gets an open door to walk
 out of. Checked headless only.
 
+**0.20.0** gives every chore row a picture of the tool for that job, in all six
+groups, so the Tasks list reads as pictures and not as words. The four missing
+item pictures are drawn: swing, fireplace, dining table and compost bin. Build
+bar cards and item cards hold a big picture in the middle of the card. Seen on
+the tablet.
+
 A chore that needs a thing the child does not have is grey in the Tasks list.
 The price of that thing shows next to it as a coin and a number, with no words.
 Placing the thing opens the chore. (Done in 0.14.0 and 0.15.0, seen headless

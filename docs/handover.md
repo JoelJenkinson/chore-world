@@ -1,7 +1,7 @@
 # Handover — the build, the code and the rules
 
 For anyone who pulls this repo and builds it: Joel, and Yazo82 (Feeyaz). Written
-24 December 2026 at slice **0.8.0**. Read this first, then the plan files in §10.
+26 December 2026 at slice **0.20.0**. Read this first, then the plan files in §10.
 
 ## 1. What the game is
 
@@ -17,11 +17,11 @@ that costs points, three home layouts, and a build mode for the house.
 
 - GitHub: `https://github.com/JoelJenkinson/chore-world.git`, branch `main`.
 - Godot 4.8 stable, GDScript, **Compatibility** renderer (OpenGL ES 3.0).
-- Last slice: 0.18.0 (the build bar is split into a **House** group, open first, and a **Yard** group; the duplicate furniture cards are gone from the item row; and the bug that locked the child inside after a build edit is fixed: the door stays open while the child is inside and a new wall pushes him off).
+- Last slice: 0.20.0 (every chore row in the Tasks list now shows a picture of the tool for that job, and the four missing item pictures are in: swing, fireplace, dining table and compost bin. Build bar cards hold a big picture in the middle of the card. Small pictures are 48 px, item pictures 72 px, so the APK stays under 25 MiB).
 - The folder `game/` is the Godot project. Open **`game/project.godot`** in the
   editor, not the repo root.
 - A public download page lives in `site/` and is served at
-  `https://chore-world-download-f6oelf.freebuff.site`. It now serves 0.18.0. It is
+  `https://chore-world-download-f6oelf.freebuff.site`. It now serves 0.20.0. It is
   a test build, not a store release. Do not publish from it unless asked.
 
 Two people push to `main`. Pull before you build, and keep the work small.
