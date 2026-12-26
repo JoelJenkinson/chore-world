@@ -388,8 +388,8 @@ func build(catalogue: Array) -> void:
 			ir.texture = tex
 			ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			ir.position = Vector2(30, 8)
-			ir.size = Vector2(52, 60)
+			ir.position = Vector2(8, 4)
+			ir.size = Vector2(96, 88)
 			ir.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			b.add_child(ir)
 		else:
@@ -503,8 +503,8 @@ func _build_bar_row(catalogue: Array) -> VBoxContainer:
 			tir.texture = ttex
 			tir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tir.position = Vector2(34, 6)
-			tir.size = Vector2(50, 44)
+			tir.position = Vector2(12, 4)
+			tir.size = Vector2(94, 52)
 			tir.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			b.add_child(tir)
 		b.pressed.connect(func() -> void: build_tool_pressed.emit(str(tool)))
@@ -538,8 +538,8 @@ func _build_bar_row(catalogue: Array) -> VBoxContainer:
 			kir.texture = ktex
 			kir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			kir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			kir.position = Vector2(34, 6)
-			kir.size = Vector2(50, 44)
+			kir.position = Vector2(12, 4)
+			kir.size = Vector2(94, 52)
 			kir.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			b.add_child(kir)
 		b.pressed.connect(func() -> void: build_kind_pressed.emit(str(kind)))
@@ -563,8 +563,8 @@ func _build_bar_row(catalogue: Array) -> VBoxContainer:
 			yir.texture = ytex
 			yir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			yir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			yir.position = Vector2(36, 4)
-			yir.size = Vector2(50, 44)
+			yir.position = Vector2(8, 2)
+			yir.size = Vector2(106, 48)
 			yir.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			b.add_child(yir)
 		b.pressed.connect(func() -> void: _on_prop_pressed(str(id)))
@@ -1319,7 +1319,7 @@ func _task_row(name: String, state: String, ratio: float, on_start: Callable, co
 		tir.texture = ticon
 		tir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tir.custom_minimum_size = Vector2(36, 36)
+		tir.custom_minimum_size = Vector2(44, 44)
 		tir.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(tir)
 	var lbl := _label(name, 24)
