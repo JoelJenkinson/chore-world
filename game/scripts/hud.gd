@@ -52,6 +52,7 @@ signal build_category_pressed(category: String)
 signal build_grow_pressed(side: String)
 
 const CoinIcon := preload("res://scripts/coin_icon.gd")
+const PadlockIcon := preload("res://scripts/padlock_icon.gd")
 
 var joystick: Control
 var _points_label: Label
@@ -1201,6 +1202,11 @@ func _show_tasks() -> void:
 	close.pressed.connect(_hide_tasks)
 	col.add_child(close)
 
+## The picture for one chore, so the world can float it over the place where
+## the job is done.
+func icon_for_chore(chore_name: String) -> Texture2D:
+	return _load_icon(_chore_icon_stem(chore_name))
+
 func _hide_tasks() -> void:
 	if _tasks_panel != null:
 		_tasks_panel.queue_free()
@@ -1223,22 +1229,33 @@ func _fill_tasks() -> void:
 		c.queue_free()
 	var total := 0
 	var done := 0
+	var hidden := 0
 	for group in _chore_groups():
 		var title := str(group[0])
 		var rows: Array = group[1]
 		if rows.is_empty():
 			continue
-		_tasks_body.add_child(_group_header(title))
+		var open_rows: Array = []
 		for r in rows:
 			var row: Array = r
 			var state := str(row[1])
-			var cost := int(_locks.get(str(row[0]), 0))
+			# A job that waits for a thing the child must buy first is not
+			# shown at all. One small padlock row at the end says how many
+			# jobs are waiting, so the list stays short and clear.
 			if _locks.has(str(row[0])) and state != "done":
-				state = "locked"
+				hidden += 1
+				continue
 			total += 1
 			if state == "done":
 				done += 1
-			_tasks_body.add_child(_task_row(str(row[0]), state, float(row[2]), row[3], cost))
+			open_rows.append(row)
+		if open_rows.is_empty():
+			continue
+		_tasks_body.add_child(_group_header(title))
+		for row in open_rows:
+			_tasks_body.add_child(_task_row(str(row[0]), str(row[1]), float(row[2]), row[3], 0))
+	if hidden > 0:
+		_tasks_body.add_child(_hidden_row(hidden))
 	if _tasks_count != null:
 		_tasks_count.text = "%d of %d done" % [done, total]
 
@@ -1309,6 +1326,19 @@ func _chore_id(name: String, state: String, id: String) -> Array:
 	return [name, state, 0.0, func() -> void:
 		simple_chore_pressed.emit(id)
 		_hide_tasks()]
+
+## Jobs that wait for a thing the child must buy first. A padlock and a count
+## say that more jobs are there, with no words.
+func _hidden_row(count: int) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.custom_minimum_size = Vector2(0, 52)
+	row.add_child(PadlockIcon.new(24.0))
+	var lbl := _label("+%d" % count, 24, Color(0.55, 0.52, 0.47))
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lbl)
+	return row
 
 func _group_header(text: String) -> Control:
 	var l := Label.new()

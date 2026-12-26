@@ -92,6 +92,13 @@ open first. The furniture cards that were listed twice in the item row are gone.
 A child who is inside during a build edit now always gets an open door to walk
 out of. Checked headless only.
 
+**0.21.0** starts a job in the world. Each job has a floating picture over the
+place where it is done: a mower over the lawn, a mop inside the house, a basket
+over the veg plot. A child taps the picture to start the job, then rubs or taps
+the screen to do the work by hand. A job that needs a thing the child does not
+own is not in the list at all. One padlock row at the end of the list says how
+many jobs wait for a buy, as a padlock and a number. Seen on the tablet.
+
 **0.20.0** gives every chore row a picture of the tool for that job, in all six
 groups, so the Tasks list reads as pictures and not as words. The four missing
 item pictures are drawn: swing, fireplace, dining table and compost bin. Build

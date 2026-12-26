@@ -103,7 +103,17 @@ action built and checked headless only, `[ ]` still a button that pays out.
 | Buy animal feed | Walk to the stall, tap the feed sack | 5 points go, feed goes in the bag | 5 points | [ ] |
 | Sell at the stall | Carry a full crate to the stall | Points arrive | Something to sell | [ ] |
 
-## What is built now (0.17.0)
+## What is built now (0.21.0)
+
+- **Job pictures in the world**: a floating picture sits over the place where
+  each built job is done (a mower over the lawn, a mop inside the house, a
+  basket over the veg plot). A tap starts the job. A job whose thing the child
+  does not own shows no picture.
+- **Rub to do the job**: a short rub or tap of the finger on the screen does the
+  next small step of the running job, at the nearest place the child can reach.
+  Wide jobs still need the child to walk over the grass.
+- **The list hides closed jobs**: a chore that needs a plant or an animal is not
+  listed. One padlock row and a count sit at the end of the list.
 
 - The **lock rule**: a chore that needs a plant, a veg plot, a shed or an
   animal is grey in the Tasks list and shows the price in coins. Place the

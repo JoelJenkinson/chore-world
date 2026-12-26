@@ -17,11 +17,11 @@ that costs points, three home layouts, and a build mode for the house.
 
 - GitHub: `https://github.com/JoelJenkinson/chore-world.git`, branch `main`.
 - Godot 4.8 stable, GDScript, **Compatibility** renderer (OpenGL ES 3.0).
-- Last slice: 0.20.0 (every chore row in the Tasks list now shows a picture of the tool for that job, and the four missing item pictures are in: swing, fireplace, dining table and compost bin. Build bar cards hold a big picture in the middle of the card. Small pictures are 48 px, item pictures 72 px, so the APK stays under 25 MiB).
+- Last slice: 0.21.0 (a job starts from a floating picture over the place where it is done, the child rubs or taps the screen to do the work by hand, and the Tasks list hides the jobs that wait for a buy, with one padlock row and a count at the end). 0.20.0 gave every chore row a picture of its tool and added the swing, fireplace, dining table and compost bin art.
 - The folder `game/` is the Godot project. Open **`game/project.godot`** in the
   editor, not the repo root.
 - A public download page lives in `site/` and is served at
-  `https://chore-world-download-f6oelf.freebuff.site`. It now serves 0.20.0. It is
+  `https://chore-world-download-f6oelf.freebuff.site`. It now serves 0.21.0. It is
   a test build, not a store release. Do not publish from it unless asked.
 
 Two people push to `main`. Pull before you build, and keep the work small.

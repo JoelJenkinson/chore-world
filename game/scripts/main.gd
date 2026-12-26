@@ -222,6 +222,15 @@ var path_tiles := {}
 var edge_strips := {}
 var bed_tiles := {}
 var compost_marks: Array = []
+# Job bubbles: a floating picture over each place where a job is done.
+var task_bubbles := {}
+var bubbles_on := false
+var _bubble_time := 0.0
+var _rub_moved := 0.0
+var _rub_down := false
+var _rub_last := Vector2.ZERO
+var _disc_cache: ImageTexture = null
+const RUB_STEP := 26.0
 var weed_total := 6
 const BED_CELLS := [Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2)]
 const PATH_DIRTY := Color(0.62, 0.59, 0.52)
@@ -1142,6 +1151,32 @@ func _update_ghost(screen: Vector2) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if player == null or camera == null:
 		return
+	# A rub of the finger does the running job, one small step at a time. A
+	# finger on a phone sends touch events and a mouse sends mouse events, so
+	# both are read, and the gap between two points counts when a drag step
+	# carries no relative motion.
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		_rub_down = touch.pressed
+		_rub_last = touch.position
+		if not touch.pressed:
+			_rub_moved = 0.0
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		_rub_add(drag.relative.length() if drag.relative.length() > 0.05 else drag.position.distance_to(_rub_last))
+		_rub_last = drag.position
+	elif event is InputEventMouseButton:
+		var rub := event as InputEventMouseButton
+		if rub.button_index == MOUSE_BUTTON_LEFT:
+			_rub_down = rub.pressed
+			_rub_last = rub.position
+			if not rub.pressed:
+				_rub_moved = 0.0
+	elif event is InputEventMouseMotion:
+		var move := event as InputEventMouseMotion
+		if _rub_down:
+			_rub_add(move.relative.length() if move.relative.length() > 0.05 else move.position.distance_to(_rub_last))
+		_rub_last = move.position
 	if build_mode:
 		if event is InputEventMouseButton:
 			var bb := event as InputEventMouseButton
@@ -1218,6 +1253,13 @@ func _tapped_cell(screen: Vector2) -> Vector2i:
 	return _cell_of(_ground_point(screen))
 
 func _tap_world(screen: Vector2) -> void:
+	# A job is running: a tap of the finger is one rub of the hand on the job.
+	if _job_running():
+		_rub_tick()
+		return
+	# A tap on a floating job picture starts that job.
+	if _bubble_tapped(screen):
+		return
 	# Yard chore tap targets (weeds, sticks).
 	var gp := _ground_point(screen)
 	if weeding:
@@ -1773,7 +1815,7 @@ func _refresh_chores() -> void:
 		hud.set_mow_ready()
 	if mowing:
 		hud.set_mowing(float(_mown_count()) / float(_lawn_total()))
-		hud.set_hint("Walk on the grass to cut it.")
+		hud.set_hint("Walk on the grass. Rub the screen to cut it.")
 	if Save.chore_state(WINDOWS_CHORE) == "paid":
 		_clean_windows()
 		hud.set_windows_done()
@@ -1789,7 +1831,7 @@ func _refresh_chores() -> void:
 		hud.set_mop_ready()
 	if mopping:
 		hud.set_mopping(float(_mopped_count()) / float(maxi(floor_tiles.size(), 1)))
-		hud.set_hint("Walk on the dirty tiles to mop them." if inside else "Go inside the house. Mop the floor.")
+		hud.set_hint("Walk inside. Rub the screen to mop." if inside else "Go inside the house. Mop the floor.")
 	# Yard chores.
 	if Save.chore_state(WATER_LAWN_CHORE) == "paid":
 		_restore_watered()
@@ -1871,6 +1913,7 @@ func _refresh_chore_locks() -> void:
 	if hud == null:
 		return
 	hud.set_chore_locks(_chore_locks())
+	_refresh_task_bubbles()
 
 func _chore_locks() -> Dictionary:
 	var have := {}
@@ -1961,7 +2004,7 @@ func _on_mop_pressed() -> void:
 	mopping = true
 	player.set_mopping(true)
 	hud.set_mopping(float(_mopped_count()) / float(maxi(floor_tiles.size(), 1)))
-	hud.set_hint("Walk on the dirty tiles to mop them." if inside else "Go inside the house. Mop the floor.")
+	hud.set_hint("Walk inside. Rub the screen to mop." if inside else "Go inside the house. Mop the floor.")
 
 func _stop_busy_chores() -> void:
 	if watering_plants:
@@ -2001,7 +2044,7 @@ func _on_water_pressed() -> void:
 	_stop_busy_chores()
 	watering = true
 	hud.set_watering(float(_watered_count()) / float(_lawn_total()))
-	hud.set_hint("Walk on the grass to water it.")
+	hud.set_hint("Walk on the grass. Rub the screen to water it.")
 
 func _on_rake_pressed() -> void:
 	if Save.chore_state(RAKE_LEAVES_CHORE) == "paid" or raking:
@@ -2011,7 +2054,7 @@ func _on_rake_pressed() -> void:
 	_spawn_leaves()
 	raking = true
 	hud.set_raking(float(_raked_count()) / float(_lawn_total()))
-	hud.set_hint("Walk on the leaves to rake them.")
+	hud.set_hint("Walk on the leaves. Rub the screen to rake them.")
 
 func _on_weed_pressed() -> void:
 	if Save.chore_state(WEED_BEDS_CHORE) == "paid" or weeding:
@@ -2021,7 +2064,7 @@ func _on_weed_pressed() -> void:
 	_spawn_weeds()
 	weeding = true
 	hud.set_weeding(float(Save.weeded_count()) / float(maxi(weed_targets.size(), 1)))
-	hud.set_hint("Tap the weeds to pull them.")
+	hud.set_hint("Walk to the weeds. Rub the screen to pull them.")
 
 func _on_sweep_pressed() -> void:
 	if Save.chore_state(SWEEP_PATH_CHORE) == "paid" or sweeping:
@@ -2030,7 +2073,7 @@ func _on_sweep_pressed() -> void:
 	_stop_busy_chores()
 	sweeping = true
 	hud.set_sweeping(float(_swept_count()) / float(maxi(_path_cells().size(), 1)))
-	hud.set_hint("Walk on the path to sweep it.")
+	hud.set_hint("Walk on the path. Rub the screen to sweep it.")
 
 func _on_pick_pressed() -> void:
 	if Save.chore_state(PICK_STICKS_CHORE) == "paid" or picking:
@@ -2040,7 +2083,7 @@ func _on_pick_pressed() -> void:
 	_spawn_sticks()
 	picking = true
 	hud.set_picking(float(Save.sticks_count()) / float(maxi(stick_targets.size(), 1)))
-	hud.set_hint("Tap the sticks to pick them up.")
+	hud.set_hint("Walk to the sticks. Rub the screen to pick them up.")
 
 func _on_edge_pressed() -> void:
 	if Save.chore_state(EDGE_LAWN_CHORE) == "paid" or edging:
@@ -2471,7 +2514,7 @@ func _on_windows_pressed() -> void:
 	Sfx.play("tap")
 	cleaning = true
 	hud.set_windows_busy()
-	hud.set_hint("Walk to the windows.")
+	hud.set_hint("Walk to the windows. Rub the screen to clean them.")
 
 func _clean_windows() -> void:
 	for win in window_meshes:
@@ -2752,6 +2795,7 @@ func _process(delta: float) -> void:
 	if player == null or camera == null:
 		return
 	_update_day_night(delta)
+	_update_bubbles(delta)
 	# In build mode the camera stays still and the child stands still.
 	if build_mode:
 		player.input_vector = Vector2.ZERO
@@ -2876,14 +2920,7 @@ func _process(delta: float) -> void:
 			if win == null:
 				continue
 			if p.distance_to(win.global_position) <= 2.6:
-				window_cleaned[i] = true
-				win.material_override = _material(WINDOW_CLEAN)
-				# A quick wash: the glass pops, so the child sees the change.
-				var t := create_tween()
-				win.scale = Vector3.ONE
-				t.tween_property(win, "scale", Vector3(1.08, 1.08, 1.0), 0.10)
-				t.tween_property(win, "scale", Vector3.ONE, 0.18)
-				Sfx.play("mop")
+				_wash_window(i)
 				changed = true
 		if changed:
 			hud.set_windows_busy(float(_windows_cleaned_count()) / float(maxi(window_meshes.size(), 1)))
@@ -3244,3 +3281,303 @@ func _run_first_day() -> void:
 	Save.world["first_day"] = true
 	Save.save_all()
 	hud.set_points(Save.points())
+
+# --- job bubbles ---------------------------------------------------------
+
+## A point on the lawn, lifted so a picture floats over the grass.
+func _lawn_point(cell: Vector2i, lift: float) -> Vector3:
+	return Vector3(lawn_x + (cell.x + 0.5) * lawn_cell, lift, lawn_z + (cell.y + 0.5) * lawn_cell)
+
+## The jobs that show a picture in the world: the key, the chore, the picture
+## and the place. A job with no place yet (no plant, no window) gets none.
+func _bubble_specs() -> Array:
+	var out: Array = []
+	out.append({"key": "mow", "chore": MOW_CHORE, "name": "Mow the lawn", "pos": _lawn_point(Vector2i(1, 1), 1.7)})
+	out.append({"key": "water_lawn", "chore": WATER_LAWN_CHORE, "name": "Water the lawn", "pos": _lawn_point(Vector2i(3, 1), 1.7)})
+	out.append({"key": "rake", "chore": RAKE_LEAVES_CHORE, "name": "Rake leaves", "pos": _lawn_point(Vector2i(1, 2), 1.7)})
+	out.append({"key": "sweep", "chore": SWEEP_PATH_CHORE, "name": "Sweep path", "pos": _lawn_point(Vector2i(3, -1), 1.7)})
+	out.append({"key": "edge", "chore": EDGE_LAWN_CHORE, "name": "Edge the lawn", "pos": _lawn_point(Vector2i(0, 2), 1.7)})
+	out.append({"key": "sticks", "chore": PICK_STICKS_CHORE, "name": "Pick up sticks", "pos": _lawn_point(Vector2i(4, 2), 1.7)})
+	out.append({"key": "weed", "chore": WEED_BEDS_CHORE, "name": "Weed beds", "pos": _lawn_point(BED_CELLS[0], 2.0)})
+	if window_meshes.size() > 0 and window_meshes[0] != null:
+		var wp: Vector3 = (window_meshes[0] as MeshInstance3D).global_position
+		out.append({"key": "windows", "chore": WINDOWS_CHORE, "name": "Windows", "pos": wp + Vector3(0, 1.5, 0)})
+	out.append({"key": "mop", "chore": MOP_CHORE, "name": "Mop the floor", "pos": Vector3(0, 2.1, house_z + half_d - 1.2)})
+	# Garden jobs sit over the first plant of the right kind.
+	var veg := _cells_of(["vegplot"])
+	if not veg.is_empty():
+		var vp: Vector3 = (prop_nodes[veg[0]] as Node3D).global_position
+		# Three jobs sit on one plot, so they stand side by side, not on top.
+		out.append({"key": "water_veg", "chore": WATER_VEG_CHORE, "name": "Water veg", "pos": vp + Vector3(-1.4, 2.3, 0)})
+		out.append({"key": "compost_veg", "chore": COMPOST_VEG_CHORE, "name": "Compost veg", "pos": vp + Vector3(0, 2.5, 0)})
+		out.append({"key": "harvest_veg", "chore": HARVEST_VEG_CHORE, "name": "Harvest veg", "pos": vp + Vector3(1.4, 2.3, 0)})
+	var plants := _cells_of(["tree", "bush", "flowers"])
+	if not plants.is_empty():
+		var pp: Vector3 = (prop_nodes[plants[0]] as Node3D).global_position
+		out.append({"key": "water_trees", "chore": WATER_TREES_CHORE, "name": "Water trees", "pos": pp + Vector3(-1.4, 2.5, 0)})
+		out.append({"key": "compost_plants", "chore": COMPOST_PLANTS_CHORE, "name": "Compost plants", "pos": pp + Vector3(1.4, 2.5, 0)})
+	var bushes := _cells_of(["bush"])
+	if not bushes.is_empty():
+		var bp: Vector3 = (prop_nodes[bushes[0]] as Node3D).global_position
+		out.append({"key": "prune", "chore": PRUNE_BUSHES_CHORE, "name": "Prune bushes", "pos": bp + Vector3(0, 2.2, 0)})
+	var blooms := _cells_of(["flowers"])
+	if not blooms.is_empty():
+		var fp: Vector3 = (prop_nodes[blooms[0]] as Node3D).global_position
+		out.append({"key": "harvest_flowers", "chore": HARVEST_FLOWERS_CHORE, "name": "Harvest flowers", "pos": fp + Vector3(0, 2.2, 0)})
+	return out
+
+## A soft white disc, so a picture reads on grass, on a wall and on a roof.
+func _disc_texture() -> ImageTexture:
+	if _disc_cache != null:
+		return _disc_cache
+	var n := 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var c := Vector2(n * 0.5, n * 0.5)
+	var r := n * 0.5 - 1.0
+	for y in n:
+		for x in n:
+			var d := Vector2(x + 0.5, y + 0.5).distance_to(c)
+			var a := clampf((r - d) / 3.0, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1.0, 0.99, 0.94, a * 0.95))
+	_disc_cache = ImageTexture.create_from_image(img)
+	return _disc_cache
+
+func _make_bubble(spec: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.position = spec["pos"]
+	root.set_meta("base_y", float((spec["pos"] as Vector3).y))
+	root.set_meta("chore", str(spec["chore"]))
+	root.set_meta("name", str(spec["name"]))
+	add_child(root)
+	var tex: Texture2D = hud.icon_for_chore(str(spec["name"]))
+	if tex == null:
+		return root
+	var disc := Sprite3D.new()
+	disc.texture = _disc_texture()
+	disc.pixel_size = 0.023
+	disc.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	disc.no_depth_test = true
+	disc.shaded = false
+	disc.render_priority = 2
+	root.add_child(disc)
+	var icon := Sprite3D.new()
+	icon.texture = tex
+	icon.pixel_size = 0.016
+	icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	icon.no_depth_test = true
+	icon.shaded = false
+	icon.render_priority = 3
+	root.add_child(icon)
+	var area := Area3D.new()
+	area.set_meta("bubble", str(spec["key"]))
+	area.monitoring = false
+	var shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 1.0
+	shape.shape = sphere
+	area.add_child(shape)
+	root.add_child(area)
+	return root
+
+## Build the bubbles again from the world: a plant placed or removed changes
+## where the garden pictures sit.
+func _refresh_task_bubbles() -> void:
+	if hud == null or player == null or not bubbles_on:
+		return
+	for key in task_bubbles:
+		var old: Node3D = task_bubbles[key]
+		if is_instance_valid(old):
+			old.queue_free()
+	task_bubbles.clear()
+	for spec in _bubble_specs():
+		task_bubbles[str(spec["key"])] = _make_bubble(spec)
+	_sync_bubbles()
+
+## A job is running: the child holds a tool and is doing something.
+func _job_running() -> bool:
+	return mowing or watering or raking or weeding or sweeping or picking or edging or cleaning or mopping or garden_chore != "" or watering_plants
+
+## Show a bubble only when its job can be started now: no other job runs, the
+## job is not done, and the thing it needs is owned.
+func _sync_bubbles() -> void:
+	var locks := _chore_locks()
+	var idle := not _job_running() and not build_mode
+	for key in task_bubbles:
+		var node: Node3D = task_bubbles[key]
+		if not is_instance_valid(node):
+			continue
+		var chore := str(node.get_meta("chore"))
+		var name := str(node.get_meta("name"))
+		var show := idle and Save.chore_state(chore) != "paid" and not locks.has(name)
+		node.visible = show
+		for child in node.get_children():
+			if child is Area3D:
+				(child as Area3D).collision_layer = 1 if show else 0
+
+## Bob the bubbles a little, so a child sees they are there to be tapped.
+func _update_bubbles(delta: float) -> void:
+	# The first frame is the first time the whole world is there, so the job
+	# pictures are built once, then only when a plant comes or goes.
+	if not bubbles_on:
+		bubbles_on = true
+		_refresh_chore_locks()
+		return
+	_bubble_time += delta
+	_sync_bubbles()
+	var bob := sin(_bubble_time * 2.2) * 0.09
+	for key in task_bubbles:
+		var node: Node3D = task_bubbles[key]
+		if is_instance_valid(node) and node.visible:
+			node.position.y = float(node.get_meta("base_y", node.position.y)) + bob
+
+## A tap on a floating job picture. Returns true when a job was started.
+func _bubble_tapped(screen: Vector2) -> bool:
+	if _job_running():
+		return false
+	var from := camera.project_ray_origin(screen)
+	var to := from + camera.project_ray_normal(screen) * 80.0
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	var collider: Object = hit["collider"]
+	if collider == null or not collider.has_meta("bubble"):
+		return false
+	_start_bubble_job(str(collider.get_meta("bubble")))
+	return true
+
+func _start_bubble_job(key: String) -> void:
+	match key:
+		"mow": _on_mow_pressed()
+		"water_lawn": _on_water_pressed()
+		"rake": _on_rake_pressed()
+		"sweep": _on_sweep_pressed()
+		"edge": _on_edge_pressed()
+		"sticks": _on_pick_pressed()
+		"weed": _on_weed_pressed()
+		"windows": _on_windows_pressed()
+		"mop": _on_mop_pressed()
+		"water_veg": _start_garden_job(WATER_VEG_CHORE)
+		"compost_veg": _start_garden_job(COMPOST_VEG_CHORE)
+		"harvest_veg": _start_garden_job(HARVEST_VEG_CHORE)
+		"water_trees": _on_watertrees_pressed()
+		"compost_plants": _on_compostplants_pressed()
+		"prune": _on_prunebushes_pressed()
+		"harvest_flowers": _on_harvestflowers_pressed()
+	_sync_bubbles()
+
+## A finger moved this far. Enough small steps make one step of the job.
+func _rub_add(distance: float) -> void:
+	if not _job_running() or selected_id != "" or deleting or build_mode:
+		_rub_moved = 0.0
+		return
+	_rub_moved += absf(distance)
+	while _rub_moved >= RUB_STEP:
+		_rub_moved -= RUB_STEP
+		_rub_tick()
+
+## One small step of the running job, at the nearest place. A rub of the
+## finger on the screen calls this, so the child does the work by hand.
+func _rub_tick() -> void:
+	var p := player.global_position
+	if mowing or watering or raking:
+		var cx := int(floor((p.x - lawn_x) / lawn_cell))
+		var cz := int(floor((p.z - lawn_z) / lawn_cell))
+		var did := false
+		for step: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var cell := Vector2i(cx, cz) + step
+			if mowing:
+				did = _mow_cell(cell) or did
+			elif watering:
+				did = _water_cell(cell) or did
+			else:
+				did = _rake_cell(cell) or did
+		if did:
+			Sfx.play("cut" if not watering else "mop")
+		return
+	if sweeping:
+		for cell in _path_cells():
+			if p.distance_to(_lawn_point(cell, 0.0)) <= 3.2 and _sweep_cell(cell):
+				Sfx.play("mop")
+				return
+		return
+	if edging:
+		for cell in _edge_cells():
+			if p.distance_to(_lawn_point(cell, 0.0)) <= 3.2 and _edge_cell(cell):
+				Sfx.play("cut")
+				return
+		return
+	if weeding:
+		for t in weed_targets:
+			if is_instance_valid(t) and t.visible and p.distance_to(t.global_position) <= 3.0:
+				_weed_tap(t)
+				Sfx.play("mop")
+				return
+		return
+	if picking:
+		for t in stick_targets:
+			if is_instance_valid(t) and t.visible and p.distance_to(t.global_position) <= 3.0:
+				_stick_tap(t)
+				Sfx.play("mop")
+				return
+		return
+	if cleaning:
+		for i in window_meshes.size():
+			if window_cleaned.size() <= i or window_cleaned[i]:
+				continue
+			var win: MeshInstance3D = window_meshes[i]
+			if win != null and p.distance_to(win.global_position) <= 3.2:
+				_wash_window(i)
+				return
+		return
+	if mopping and inside:
+		var fc := _floor_cell_at(p)
+		for step in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if _mop_cell(fc + step):
+				Sfx.play("mop")
+				return
+		return
+	if garden_chore != "":
+		for cell in garden_cells:
+			if garden_done.has(cell):
+				continue
+			var plant: Node3D = prop_nodes.get(cell)
+			if plant == null:
+				continue
+			if p.distance_to(plant.global_position) <= 3.2:
+				garden_done[cell] = true
+				_garden_look(garden_chore, plant)
+				_hud_garden_busy(garden_chore, float(garden_done.size()) / float(maxi(garden_cells.size(), 1)))
+				Sfx.play("mop")
+				return
+		return
+	if watering_plants:
+		var cells := _plant_cells()
+		for cell in cells:
+			if plants_watered.has(cell):
+				continue
+			var node: Node3D = prop_nodes.get(cell)
+			if node == null:
+				continue
+			if p.distance_to(node.global_position) <= 3.2:
+				plants_watered[cell] = true
+				_water_plant_look(node)
+				hud.set_watertrees_busy(float(plants_watered.size()) / float(maxi(cells.size(), 1)))
+				Sfx.play("mop")
+				return
+
+## Wash one window: the glass turns bright and pops, so the child sees it.
+func _wash_window(i: int) -> void:
+	var win: MeshInstance3D = window_meshes[i]
+	if win == null:
+		return
+	window_cleaned[i] = true
+	win.material_override = _material(WINDOW_CLEAN)
+	var t := create_tween()
+	win.scale = Vector3.ONE
+	t.tween_property(win, "scale", Vector3(1.08, 1.08, 1.0), 0.10)
+	t.tween_property(win, "scale", Vector3.ONE, 0.18)
+	Sfx.play("mop")
+	hud.set_windows_busy(float(_windows_cleaned_count()) / float(maxi(window_meshes.size(), 1)))
