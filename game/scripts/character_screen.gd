@@ -132,6 +132,7 @@ func _ready() -> void:
 		b.custom_minimum_size = Vector2(96, 40)
 		b.add_theme_font_size_override("font_size", 20)
 		b.add_theme_color_override("font_color", Color(0.16, 0.13, 0.1))
+		_style_button(b, Color(0.97, 0.94, 0.84))
 		b.pressed.connect(_on_tab.bind(cat))
 		tabs.add_child(b)
 		_tab_buttons[cat] = b
@@ -155,6 +156,9 @@ func _ready() -> void:
 	var done := Button.new()
 	done.text = "Done"
 	done.custom_minimum_size = Vector2(0, 48)
+	done.add_theme_font_size_override("font_size", 24)
+	done.add_theme_color_override("font_color", Color(0.16, 0.13, 0.1))
+	_style_button(done, Color(0.47, 0.72, 0.43))
 	done.pressed.connect(_on_done)
 	root_vbox.add_child(done)
 
@@ -220,7 +224,14 @@ func _build_item_list(cat: String) -> void:
 
 		var swatch := ColorRect.new()
 		swatch.custom_minimum_size = Vector2(40, 40)
-		swatch.color = item.get("color", Color.WHITE)
+		var swatch_color: Color = item.get("color", Color.WHITE)
+		if cat == "hair":
+			# Hair styles have no colour of their own; show the current hair
+			# colour so the tile is not a blank white square.
+			var tones: Array = AvatarScript.HAIR_COLORS
+			var tone := clampi(int(_avatar.get("hair_color", 0)), 0, tones.size() - 1)
+			swatch_color = tones[tone]
+		swatch.color = swatch_color
 		row.add_child(swatch)
 
 		var lbl := Label.new()
@@ -249,6 +260,9 @@ func _build_item_list(cat: String) -> void:
 		var current_id := str(_avatar.get(_cat_key(cat), ""))
 		btn.text = "Wear" if owned else "Buy"
 		btn.custom_minimum_size = Vector2(90, 0)
+		btn.add_theme_font_size_override("font_size", 20)
+		btn.add_theme_color_override("font_color", Color(0.16, 0.13, 0.1))
+		_style_button(btn, Color(0.95, 0.72, 0.25) if owned else Color(0.88, 0.84, 0.74))
 		btn.pressed.connect(_on_item_tap.bind(cat, id, cost, owned))
 		row.add_child(btn)
 
@@ -453,3 +467,11 @@ func _style_box(bg: Color) -> StyleBoxFlat:
 	s.content_margin_top = 6.0
 	s.content_margin_bottom = 6.0
 	return s
+
+func _style_button(b: Button, bg: Color) -> void:
+	b.add_theme_stylebox_override("normal", _style_box(bg))
+	b.add_theme_stylebox_override("hover", _style_box(bg.lightened(0.08)))
+	b.add_theme_stylebox_override("pressed", _style_box(bg.darkened(0.12)))
+	b.add_theme_stylebox_override("disabled", _style_box(bg.lerp(Color(0.9, 0.88, 0.82), 0.5)))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.focus_mode = Control.FOCUS_NONE

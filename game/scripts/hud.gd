@@ -755,8 +755,9 @@ func _chore_icon_stem(name: String) -> String:
 	if n.contains("sweep"): return "broom"
 	if n.contains("dust"): return "duster"
 	if n.contains("bed"): return "bed"
-	if n.contains("chicken") or n.contains("egg") or n.contains("feed"): return "chicken"
-	if n.contains("pet") or n.contains("dog"): return "doghouse"
+	if n.contains("chicken") or n.contains("egg"): return "chicken"
+	if n.contains("dog"): return "doghouse"
+	if n.contains("pet"): return ""
 	return ""
 
 ## The empty screen band between the top cards and the bottom bar, in pixels.
