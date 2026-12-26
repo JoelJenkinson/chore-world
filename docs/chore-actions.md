@@ -3,6 +3,24 @@
 Every chore must be something the child does in the world, not a button that
 pays out. This page is the plan. One row is one small job.
 
+## How a job starts and finishes today (0.21.0)
+
+A child has two doors into the same job, and both are pictures:
+
+1. **The world.** A floating picture sits over the place where the job is done: a
+   mower over the lawn, a mop inside the house, a basket over the veg plot. Tap it
+   and the job starts, with the tool in the child's hand.
+2. **The Tasks list.** Every row carries the picture of the tool. Tap **Start**.
+
+To do the job the child **rubs or taps the screen**. Each 26 px of finger movement,
+and each tap, does one small step at the nearest place the child can reach (about
+3 m). Walking still does the same work, so both hands and feet count. Wide jobs —
+mow, water, rake, sweep, edge — only change the tiles around the child, so the
+child must walk the lawn and rub where he stands.
+
+A job that needs a thing the child does not own shows **no picture** and **no row**.
+The end of the Tasks list shows one padlock and a count instead.
+
 Status marks: `[x]` a real action in the game and seen on a tablet, `[~]` a real
 action built and checked headless only, `[ ]` still a button that pays out.
 
@@ -105,15 +123,25 @@ action built and checked headless only, `[ ]` still a button that pays out.
 
 ## What is built now (0.21.0)
 
-- **Job pictures in the world**: a floating picture sits over the place where
-  each built job is done (a mower over the lawn, a mop inside the house, a
-  basket over the veg plot). A tap starts the job. A job whose thing the child
-  does not own shows no picture.
-- **Rub to do the job**: a short rub or tap of the finger on the screen does the
-  next small step of the running job, at the nearest place the child can reach.
-  Wide jobs still need the child to walk over the grass.
-- **The list hides closed jobs**: a chore that needs a plant or an animal is not
-  listed. One padlock row and a count sit at the end of the list.
+**Built, with a picture, a tool and a rub** (see the tables above): every yard chore,
+windows, mop, and the garden jobs that have a plant standing in the yard.
+
+- **Job pictures in the world** (`_bubble_specs`, `_make_bubble`): a mower over the
+  lawn, a can over the grass, a rake, a broom over the path, an edger, the sticks, a
+  cloth at a window, a mop inside the house, a basket and a compost bin over the veg
+  plot, a can and a bin over the plants, shears over the bushes.
+- **Rub to do the job** (`_rub_add`, `_rub_tick`): a drag or a tap does the next step
+  at the nearest place within reach. Wide jobs still need walking.
+- **Pictures hide** while a job runs, for a job that is done, and for a job whose
+  thing the child does not own.
+- **The list hides closed jobs**, with one padlock row and a count at the end
+  (`_hidden_row` in `hud.gd`).
+
+**Still buttons, with no place in the world:** sell veg, gutters, fire, repair, trash,
+dishes, sweep floor, dust, make the bed, every pet chore, every farm chore and the
+market chores. Their rows carry a picture but nothing in the world carries one, so
+the next slice is to give the pets and the farm animals their own places, tools and
+pictures.
 
 - The **lock rule**: a chore that needs a plant, a veg plot, a shed or an
   animal is grey in the Tasks list and shows the price in coins. Place the

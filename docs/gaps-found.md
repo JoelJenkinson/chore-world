@@ -34,6 +34,38 @@ Ordered by how much damage the hole did.
 
 ---
 
+## Gaps found later
+
+### 15. A parent cannot add their own task — **closed 26 December 2026 (plan only)**
+
+The library only held game chores, so a parent could not reward "sleep in your own
+room". Fix: a parent task with **its own picture (picked from all pictures), its own
+name, any number of points and a cadence**. Plan: [parent-tasks.md](parent-tasks.md).
+
+### 16. Approval was decided per chore type, not per task — **closed 26 December 2026 (plan only)**
+
+Old rule: approval on for big chores, off for daily ones. That is a guess about a
+family. Fix: **a tick box on every task** — give the points at once, or wait for the
+parent's yes — with a family default so a parent is not asked 30 times. Same page, §4.
+
+### 17. Nobody owned the account and the adult portal — **closed 26 December 2026**
+
+Feeyaz owns **authentication and the adult portal**: sign-in, consent, child link
+codes, the portal screens, the server side of tasks, approvals and points. Joel owns
+the game client and the download page. The contract between the two halves is
+[parent-tasks.md](parent-tasks.md) §7.
+
+### 18. The APK is full — **open**
+
+At 0.21.0 the APK is 26,213,218 bytes of a 26,214,400 limit: **1,182 bytes spare**.
+Every new picture must be measured. The fix when it bites is one **icon atlas** (one
+texture plus `AtlasTexture` regions), which also removes 69 `.import` files.
+
+### 19. A child cannot cancel a running job — **open**
+
+The job pictures hide while a job runs, so a wrong start can only be escaped by
+finishing or walking away. A red "stop" picture near the child is the obvious fix.
+
 ## 1. Nothing defines "a day" — **closed 23 December 2026**
 
 Pet feeding (1 point per pet per day), plant growth (one stage per day), the sell cap

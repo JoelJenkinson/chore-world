@@ -3,6 +3,19 @@
 Checked December 2026. Licence matters: **AGPL/GPL code cannot go into a closed-source paid app.**
 MIT/Apache code can. "Reference only" means: read the design, do not copy the code.
 
+## What we actually took (26 December 2026)
+
+- **From Aava (AGPL, read only):** the feel of a touch build palette, a ghost with a
+  green and a red state, and a save file of placed things only. No code was copied.
+- **From openchore (MIT):** the shape of the parent side — roles, recurring chores,
+  approval, a reward store. Our approval rule and the three chore states follow it.
+- **From LDtk:** the entity-layer idea: a world is a list of objects with typed
+  fields. That is the prop list.
+- **Not needed after all:** Configura (no LICENSE), map3d (we build our own yard),
+  Unity-only tools.
+- **Still to buy or make:** the animations, the sound pack, and the child's real
+  character art. The slice uses coloured boxes and 69 pictures.
+
 ## World building
 
 | Repo | Licence | Engine | Verdict |
@@ -62,7 +75,7 @@ How each of these gets closed is in [gap-plan.md](gap-plan.md).
 
 1. A touch-first, child-safe 3D build tool (palette, snap, ghost preview, undo, gestures, recovery). GILES is stale, Scene Lab is archived, GameSpice is brand new.
 2. One world format that holds terrain + placed props + chore state + farm simulation, versioned.
-3. The bridge between parent-set real chores and in-game rewards, inside the game client.
+3. The bridge between parent-set real chores and in-game rewards, inside the game client. **Planned in full:** [parent-tasks.md](parent-tasks.md) — custom tasks, any points, an approval switch on every task, and a picture picked from the game's own set.
 4. The consent/parent-gate flow that satisfies Google Play Families, COPPA and GDPR-K.
 5. Art: kid avatars, props, animals, buildings.
 6. ~40–60 animation clips.

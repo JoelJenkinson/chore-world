@@ -4,6 +4,12 @@ Brainstorm and plan, 24 December 2026. Covers three asks: where the house sits
 and how the child goes inside, what the child can walk through, and fence
 orientation.
 
+> **Status 26 December 2026 (slice 0.21.0):** every step in §6 is built and seen on
+> the tablet, including the mop chore. The house can also be edited in build mode
+> (floor, walls, furniture) and the mop job now has a floating mop picture inside
+> the house, which starts in the child's hand. The mop picture draws over the house
+> even from outside, because it has `no_depth_test` on.
+
 ## 1. Where the house sits
 
 The house is at the back of the plot (front wall at z = -22, centre z = -25).
@@ -80,7 +86,7 @@ Every placed prop can be tapped. Tapping a prop says its name.
 | 5 | Turn button, turn the ghost, save and load `rot` | [x] |
 | 6 | Hint near the door and on entering and leaving | [x] |
 | 7 | Mop the tiles inside: tap "Mop the floor", walk on the dirty tiles, +10 points | [x] |
-| 8 | Rooms and furniture inside (Phase 2) | later |
+| 8 | Rooms and furniture inside (Phase 2) | built: furniture goes in through build mode |
 
 Step 8 is planned in [house-build-mode.md](house-build-mode.md): house plan file,
 build mode, rooms, floors, and whether Tiled helps.

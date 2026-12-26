@@ -107,6 +107,15 @@ same thing costs points.
 The shop marks worn items with a **hanger** icon and placed items with a **box** icon,
 so the rule is a picture, not a paragraph.
 
+> **Note, 26 December 2026 (slice 0.21.0):** this file is still the plan for the
+> child's loop. What runs today is a slice: points, the wallet log, the shop row with
+> coin prices, the character screen, and 32 open chores in six groups. Birthdays,
+> coins, and the `done → paid` approval step are **not built**.
+>
+> The three states in §3a (`waiting`, `done`, `paid`) are the same states a **parent
+> task** uses. A tile that waits for the parent shows a sand timer; that is the
+> `done` state. See [parent-tasks.md](parent-tasks.md) §5.
+
 ## 3. Birthdays (what the plan called "levels")
 
 **A birthday is a level.** The word is the child's word, so the code and the docs use

@@ -4,6 +4,25 @@ Plan, 24 December 2026. Covers the link https://mapeditor.org (the Tiled map
 editor) and the ask: a **build mode** to change the house, add rooms and change
 the flooring.
 
+## Status on 26 December 2026 (slice 0.21.0)
+
+Build mode is **built and used on the tablet**: enter with the Build button, a
+parent PIN gate, a top-down view with the roof and front wall hidden, the grid, a
+floor tool, a wall tool, three floor kinds, furniture (bed, couch, desk, rug, chair,
+lamp, table) and now **fireplace and dining table** with their own pictures.
+
+The bar changed three times since this page was written:
+
+- **0.18.0** split the bar into **House** (open first) and **Yard**, and removed the
+  duplicate furniture cards from the item row.
+- **0.18.1** kept the door open after an edit, so a child inside is never trapped.
+- **0.21.0** gave every card one big picture in the middle (`_fit_icon`), with the
+  coin price on the bottom edge. The bar got taller so no card is cut off.
+
+Still open, and listed in [handover.md](handover.md) §11: Tasks and Me stay on screen
+in build mode, the camera cannot pan or zoom, and a wall tap near a corner can pick
+the wrong edge.
+
 ## 1. What Tiled is
 
 Tiled is a free, open source **2D tile map editor** for the computer. You paint
@@ -103,7 +122,7 @@ Rules that came with the plans:
   points go back to 30." before it resets.
 - An old save without a layout opens the picker once. Picking starts a new home.
 
-## 6. Build mode (steps 3–5 built, 24 December 2026)
+## 6. Build mode (steps 3–5 built, 24 December 2026; pictures and the two groups 0.18.0–0.21.0)
 
 **Test status, 24 December 2026:** built and exported (APK 0.8.1, 25,982,812
 bytes). The scripts parse, the game starts headless with no error, and a headless

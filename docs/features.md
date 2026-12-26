@@ -54,20 +54,33 @@ headless only (not yet seen on the tablet), `[ ]` not done.
 | 18g | Build mode, add a room: grow one row or column, camera and yard follow | The next build step | [~] |
 | 18h | Build mode open to the child (no parent PIN gate) | A child may edit the home | [x] |
 | 18i | Day / night cycle: 5-min day, dusk at 4 min, 5s dark, day counter | The world has a day | [~] |
-| 18j | Build bar split into two groups: House first (floor, wall, furniture), then Yard | One row of options, no long list of words | [~] |
+| 18j | Build bar split into two groups: House first (floor, wall, furniture), then Yard | One row of options, no long list of words | [x] |
+| 18j1 | Build bar cards hold one big picture in the middle, with the coin price on the bottom edge | A picture is a picture, not a corner sticker | [x] |
 | 18k | After a build edit the child can walk out: the door stays open while he is inside | A shut, hidden door locks the child in | [~] |
 | 19 | Grass grows back over days, windows get dirty again | The world answers the child | [~] |
 | 19a | Window cleaning: go to each window one by one; cleaning animations | The world answers the child | [~] |
 | 20 | Shop with padlocks, points prices, "Spend 30 points?" | Points must have a use | [~] |
-| 20a | Grey out a chore that needs a thing not yet owned, and show the price in coins | A child must not stare at a dead button | [~] |
+| 20a | A chore that needs a thing not yet owned is **hidden**, and one padlock row with a count sits at the end of the list | A dead row is clutter; a padlock and a number tell the child more jobs wait for a buy | [x] |
 | 20b | Every chore has a real action in the world (`docs/chore-actions.md`) | A tap that pays out is not a game | [~] |
 | 20c | Audit every built chore: the child can see the thing to work on and the world answers (`docs/chore-audit.md`) | A bar that fills on nothing is not a chore | [~] |
 | 21 | Free starter clothes: 3 tops, 3 bottoms, 3 hair styles | The child owns something at once | [~] |
 | 22 | Grow the garden: plant a seed, it grows one stage a day | Daily chores need something alive | [ ] |
 | 23 | One pet (a chicken), feed it, it lays an egg | The daily habit | [ ] |
 | 24 | Day clock at 04:00, daily chores come back, 4 day cap | Rules fixed in the plan | [ ] |
-| 25 | Chore list for the child, three states: waiting, done, paid | The parent loop | [ ] |
+| 25 | Chore list for the child, three states: ready, doing, well done | The parent loop | [x] |
 | 26 | Parent gate (cog, PIN) and approve a chore | Points must be approved | [ ] |
+
+### P1c — Pictures and starting a job (0.19.0 to 0.21.0)
+
+| # | Job | Why | Status |
+| --- | --- | --- | --- |
+| 26s | 69 pictures: every yard thing, every house thing, every tool, every animal job | A child who cannot read works from pictures | [x] |
+| 26t | Every Tasks row shows the picture of its tool, in all six groups | The list reads as pictures, not words | [x] |
+| 26u | A floating picture over each place where a job is done; tap it to start | Start a job by looking at the world, not at a menu | [x] |
+| 26v | The tool goes in the child's hand when the job starts | The body says what the job is | [x] |
+| 26w | Rub or tap the screen to do the next step of the job | The child does the work by hand | [x] |
+| 26x | Pictures hide while a job runs, and for jobs that are done or closed | Nothing on screen that cannot be used | [x] |
+| 26y | Picture pipeline and the 25 MiB cap: 48 px task art, 72 px item art, 8-level alpha | The APK must stay under the limit | [x] |
 
 ## P1b — More chores (Phase 2, second wave)
 
@@ -214,15 +227,34 @@ buttons. The plan for each one, and what is built, is in
 | 30 | The child gets a little taller, 3 new things per group | [ ] |
 | 31 | Chores reset for the next birthday | [ ] |
 
+## P2b — Parent tasks and good behaviour (plan only)
+
+Full plan: [parent-tasks.md](parent-tasks.md). These rows are the agreement between
+the game client and the adult side.
+
+| # | Job | Who | Status |
+| --- | --- | --- | --- |
+| 31a | Parent task group in the child's Tasks list, with picture tiles and a big tick | Joel | [ ] |
+| 31b | "Waiting for a grown-up" state on a tile: a sand timer, no points yet | Joel | [ ] |
+| 31c | A 4-second long hold takes a wrong tap back, before the answer | Joel | [ ] |
+| 31d | Adult-mode form to make a task: picture from all pictures, name, any points, cadence | Joel | [ ] |
+| 31e | The approval tick box on **every** task: give at once, or wait for my yes | Joel + Feeyaz | [ ] |
+| 31f | The picture picker: the whole picture set, searchable, no uploads | Joel | [ ] |
+| 31g | "Waiting for me" list, Yes / Not now, and the points-given totals | Feeyaz | [ ] |
+| 31h | The task and completion data contract in §7 of the plan | Feeyaz | [ ] |
+| 31i | One local end-to-end try: make a task, tap it, approve it, points arrive | Joel | [ ] |
+
 ## P3 — Home and family (Phase 3)
 
-| # | Job | Status |
-| --- | --- | --- |
-| 32 | Parent account, child profiles, one-time code link (PocketBase) | [ ] |
-| 33 | Consent (Epic KWS) before the first code | [ ] |
-| 34 | Sync the world and the wallet log, offline first | [ ] |
-| 35 | Three worlds per child, one wallet | [ ] |
-| 36 | Backup, restore, export and delete | [ ] |
+Authentication and the adult portal are **Feeyaz's** work.
+
+| # | Job | Who | Status |
+| --- | --- | --- | --- |
+| 32 | Parent account, child profiles, one-time code link (PocketBase) | Feeyaz | [ ] |
+| 33 | Consent (Epic KWS) before the first code | Feeyaz | [ ] |
+| 34 | Sync the world and the wallet log, offline first | Feeyaz | [ ] |
+| 35 | Three worlds per child, one wallet | Feeyaz | [ ] |
+| 36 | Backup, restore, export and delete | Feeyaz | [ ] |
 
 ## P4 — Coins and the store (Phase 4)
 
@@ -240,3 +272,5 @@ buttons. The plan for each one, and what is built, is in
 
 - Does a tapped prop need a menu, or one button only? (job 15)
 - Sound: which CC0 pack, and when? (job 12)
+- Does a parent task give coins as well as points? Plan says no.
+- Can a child cancel a running job? Today the pictures hide until the job ends.

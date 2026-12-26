@@ -12,6 +12,21 @@ Rules that do not change:
 
 ---
 
+## Status on 26 December 2026 (slice 0.21.0)
+
+What this page planned, set against what now runs on the tablet:
+
+| Gap | Planned here | Now |
+| --- | --- | --- |
+| 1. Touch build tool | 3 weeks, we build it | **Built in part:** palette drawer, ghost with green/red, grid snap, remove, turn, a House and Yard build bar, the house plan file. Missing: undo/redo, a reason picture on a bad spot, camera pan and zoom. |
+| 2. Art | CC0 packs | **Changed:** the slice uses **pictures made for us** (69 PNGs, magenta-screen keyed), not CC0 models. The child and props are still simple coloured boxes. |
+| 3. Animation clips | Quaternius library | **Not started.** The child is boxes that slide; the tools (mower, mop, can, bucket, shears, basket) are boxes in the hand. |
+| 4. World format | Versioned JSON | **Built:** `world.json` v5 and `wallet.json`, both documented in [handover.md](handover.md) §8. |
+| 5. Chore-to-reward bridge | 1 week, local first | **Half built:** the chore library, states and points are local. **Custom parent tasks, the approval switch and the picture picker are the next job**: [parent-tasks.md](parent-tasks.md). |
+| 6. Consent and parent gate | Epic KWS, 1 week | **Feeyaz's work** (authentication and the adult portal). The local PIN gate exists in build mode only. |
+| 7. Sync | PocketBase on a VPS | **Feeyaz's work.** The client is ready for it: append-only wallet, versioned world. |
+| 8. Frame rate | One used phone, 30 fps | **Still open.** No measurement yet. This is the oldest open gap. |
+
 ## 1. The touch build tool
 
 **Status:** we build it. Nothing ready-made is child-safe and touch-first.

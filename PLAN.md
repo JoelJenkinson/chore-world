@@ -4,13 +4,26 @@ A world-builder game for children on Android phones and tablets. A parent sets r
 chores. The child does them, and earns **points** and **coins** for the world.
 No ads. Parent-owned account, child profiles.
 
-Status: **planning only.** No code yet. This document holds the four systems the
-brief asks for: sign-up, world building, character creation, animation.
+Status: **in build.** Slices 0.12.0 to 0.21.0 are playable on a tablet: the yard,
+the house, the chores, the shop, the build mode, the character screen and the job
+pictures. Start at [docs/handover.md](docs/handover.md) for the code, the build
+commands and the current state. This document holds the four systems the brief asks
+for: sign-up, world building, character creation, animation.
+
+**Two goals, equal.** (1) The game must be fun on its own, with no task waiting.
+(2) A parent must be able to use it to reinforce good behaviour, with their own
+tasks and their own points. See §10 and [docs/parent-tasks.md](docs/parent-tasks.md).
+
+**Who builds what.** Joel owns the game client, art, the APK and the download page.
+**Feeyaz owns authentication and the adult portal**: parent sign-in, consent, child
+link codes, the web portal, and the server side of tasks, approvals and points.
 
 Decision made on **23 December 2026**: engine is **Godot 4.8**, world style is
 **grid and placed props**. Both are fixed. Work does not reopen them.
 
 Companion files:
+- [docs/handover.md](docs/handover.md) — the build, the code, the slice routine and the current state.
+- [docs/parent-tasks.md](docs/parent-tasks.md) — custom parent tasks, points, the approval switch, the picture picker.
 - [docs/github-findings.md](docs/github-findings.md) — what GitHub already has, and what we must build.
 - [docs/gaps-found.md](docs/gaps-found.md) — the holes still in this plan, and how to close each one.
 - [docs/gap-plan.md](docs/gap-plan.md) — how we fill each gap: source, licence, cost, week.
@@ -216,6 +229,10 @@ push-to-talk, and no free typing.
 
 - Parent picks from a **chore library**. Each entry has a picture, because words
   exclude the youngest player.
+- Parent can also add their **own task**, with their own points and a picture from
+  the game's picture set: "sleep in your own room, 50". Every task, game chore or
+  parent task, carries a **tick box**: give the points at once, or wait for the
+  parent's yes. Full plan in [parent-tasks.md](docs/parent-tasks.md).
 - The **chore itself** sets the cadence. The parent does not choose it. There are two
   cadences, and no weekly one in v1:
 
@@ -705,3 +722,30 @@ real-money purchase** (§2). Everything in this section is now a decision.
 Child shopping alone still has two rules: a points buy is instant (points are the
 child's money), and a **coin** buy is a request the adult answers. A coin pack is
 never on the screen the child uses: it is behind the parent PIN and Play Billing.
+
+## 10. Fun, and good behaviour — decided 26 December 2026
+
+The game has **two jobs, and neither is optional**:
+
+1. **Be fun.** A child opens it with no task waiting and still has something to do
+   and something to laugh at.
+2. **Help a parent raise good habits.** The parent uses the game to notice and reward
+   the behaviour they want.
+
+A fixed library of game chores cannot do job 2 on its own, so the parent gets their
+own tasks and their own numbers.
+
+| Rule | Decision |
+| --- | --- |
+| Custom tasks | The parent can add **their own task**: any short name, **any number of points** (1–500), a cadence, and **one picture picked from all the game's pictures**. Example: "sleep in your own room", 50 points. |
+| The child's side | The task appears in the child's Tasks list as a picture tile with a big tick. The child does the real task, then taps the tick in the game. |
+| Who gives the points | **A tick box on every task**, game chore or parent task: **give the points at once**, or **wait for my yes**. A family default sets the switch for new tasks, so a parent who wants to check everything says so once. |
+| The waiting state | A task that waits shows a **sand timer** on its tile and no points in the wallet. The parent's yes turns it green and pays once. A wrong tap can be taken back with a 4-second hold. |
+| Where the parent works | Adult mode on the device (cog → PIN) and the **adult portal** on the web. Both see one list: **Waiting for me**, then the whole task list, then a totals line. |
+| Custom task points and the shop | The shop has **flat prices**, so a generous parent only speeds the child up. Parent tasks are **exempt** from the 10-a-day daily cap; that cap exists to stop a daily-chore money loop, not to cut a parent's decision. |
+| Pictures | The parent picks from the game's own set. **No picture uploads** in v1: an uploaded photo is child data and a moderation problem. |
+| Ownership | **Feeyaz** builds authentication and the adult portal. **Joel** builds the game client's side: the task tiles, the tick, the sand timer, the local form, the approval list. |
+
+The full plan, the data contract between client and server, the edge cases and the
+build order are in [docs/parent-tasks.md](docs/parent-tasks.md). It changes nothing
+about §2: no child login, no photo proof, no chat, and the parent's yes is the trust.

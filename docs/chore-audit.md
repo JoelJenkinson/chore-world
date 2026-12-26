@@ -4,6 +4,12 @@ Joel played 0.16.0 and found that **Sweep path** had no path: the child had to
 guess where to sweep, and only the bar moved. This page checks every chore the
 same way:
 
+> **0.21.0 (26 December 2026):** the audit gained a fourth question. **Can the child
+> start the job by looking at the world?** Every built job now has a floating
+> picture over its place, and the child rubs or taps the screen to do the step. See
+> §“Audit 0.21.0” at the end. Still open: the pets, the farm and the market have a
+> picture on the row but no place in the world.
+
 1. Is the **thing to work on** in the world, and can the child see it?
 2. Does the world **answer** when the child works? (a colour, a size, a thing
    that goes away)
@@ -44,6 +50,34 @@ same way:
 
 Sell veg, gutters, fire, repair, trash, dishes, sweep floor, dust, make bed,
 every pet chore, every farm chore, and the market chores.
+
+## Audit 0.21.0 — a picture to start, and a reach
+
+| Chore | Picture over the place | Reach of one rub | Result |
+| --- | --- | --- | --- |
+| Mow the lawn | Mower, over the lawn corner | The 5 tiles around the child | Seen: the mower starts, the bar moves |
+| Water the lawn | Can, over the grass | 5 tiles | Built, same code path |
+| Rake leaves | Rake | 5 tiles | Seen: raking starts from the picture, tiles clear |
+| Weed beds | Leaf, over the bed | Nearest weed within 3 m | Built |
+| Sweep path | Broom, over the path | Nearest path cell within 3.2 m | Built |
+| Pick up sticks | Sticks | Nearest stick within 3 m | Built |
+| Edge the lawn | Edger | Nearest edge cell within 3.2 m | Built |
+| Clean windows | Cloth, at the front window | Nearest dirty window within 3.2 m | Built |
+| Mop the floor | Mop, inside the house | 5 floor tiles, only when inside | Built |
+| Garden jobs | Can, bin, shears, basket over the plant | Nearest plant of that kind within 3.2 m | Built; the pictures sit side by side by hand |
+
+What the audit still says no to:
+
+- A child who starts the wrong job cannot cancel it. The pictures hide, and the only
+  way out is to finish or to walk away.
+- Some pictures sit close together over one plant.
+- The fence picture is white on a cream card, so it reads weakly in the item row.
+
+## Next audit
+
+Play the yard group on the tablet and rub every row above with a finger. Then do the
+same after each new group is built. A chore is not done until the child can see what
+to do, start it from the world, and see the world answer.
 
 ## Next audit
 
